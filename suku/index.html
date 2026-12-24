@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Suvun oma pikselijoulupeli: glögihetki, joulupöytä, bingo, lumisota, laulukierros ja pukki.">
+<meta property="og:title" content="Suvun joulurauhan vartija">
+<meta property="og:description" content="Koko suku on tulossa. Jonkun pitää vartioida joulurauhaa. Ja laittaa tiskikone päälle.">
+<title>Suvun joulurauhan vartija</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#101a38;--panel:#fff4dc;--ink:#35202a;--red:#b92f34;--gold:#ffcf5a;--green:#2f6b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.3 "Pixelify Sans",ui-monospace,monospace;overflow:hidden}
+#app{height:100%;max-width:600px;margin:0 auto;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+#hud{display:flex;align-items:center;gap:10px;padding:6px 12px;color:#fff4dc;height:46px;flex:none}
+#hud b{font-weight:600}#bar{flex:1;height:14px;background:#2a3765;border:2px solid #fff4dc}
+#bar i{display:block;height:100%;width:80%;background:var(--gold);transition:width .3s}
+#stars{white-space:nowrap}.hb:focus-visible{outline:3px solid #ffcf5a}.hb{all:unset;cursor:pointer;min-width:44px;min-height:40px;text-align:center;line-height:40px}
+#mid{flex:1;min-height:0;display:grid;place-items:center;overflow:hidden}
+canvas{display:block;touch-action:none;image-rendering:pixelated}
+#panel{flex:none;height:212px;background:var(--panel);border-top:5px solid var(--red);padding:9px max(12px,env(safe-area-inset-right,0px)) 9px max(12px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:7px;overflow:hidden}
+#who{color:var(--red);font-weight:700;line-height:1}#who:empty{display:none}
+#txt{flex:1;overflow:auto}
+#txt:empty{display:none}
+#btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px}
+#btns:empty{display:none}
+#btns.names{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;overflow:auto;flex:1}#btns.names button{min-height:34px;font-size:13px;padding:2px}
+button{font:600 16px/1.1 inherit;font-family:inherit}
+#btns button,.go{font:600 16px/1.1 "Pixelify Sans",monospace;min-height:44px;border:0;background:var(--red);color:#fff;box-shadow:inset 0 -4px #0003;cursor:pointer;padding:4px 8px;touch-action:manipulation}
+#btns button:disabled{opacity:.35;cursor:default}
+#btns button:active{box-shadow:inset 0 4px #0003}
+button:focus-visible,input:focus-visible{outline:3px solid #2b6cd4;outline-offset:1px}
+#btns.bingo{grid-template-columns:repeat(3,minmax(0,1fr));flex:1;gap:5px}
+#btns.bingo button{background:#fff;color:var(--ink);font-size:14px;min-height:0;box-shadow:inset 0 0 0 2px #d9b98a}
+#btns.bingo button.on{background:var(--green);color:#fff}
+#btns.bingo button.err{background:#e9a2a2}
+#btns.ctl{grid-template-columns:repeat(4,1fr)}#btns.ctl button{min-height:50px;font-size:20px}#btns.ctl .wide{grid-column:1/-1;font-size:16px;min-height:44px;background:var(--green)}
+#btns .full,#btns:not([class*=o]):not(.ctl) button:last-child:nth-child(odd){grid-column:1/-1}
+.sw{display:flex;gap:7px;align-items:center;grid-column:1/-1}.sw span{width:52px}
+#btns .sw button{flex:1;min-height:40px;padding:0}#btns .sw .on{outline:3px solid var(--ink)}
+input{font:400 18px "Pixelify Sans",monospace;height:46px;border:3px solid var(--ink);background:#fff;color:var(--ink);padding:0 10px;width:100%;user-select:text;-webkit-user-select:text}
+#end{position:fixed;inset:0;background:#142247;overflow:auto;padding:max(20px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px))}
+#card{max-width:460px;margin:0 auto;background:var(--panel);padding:16px 16px 20px;border:6px solid var(--red)}
+#card canvas{width:100%;height:auto;border:8px solid #fff;border-bottom-width:26px;transform:rotate(-1.5deg);box-shadow:0 4px 0 #0003}
+#card h1{font-size:34px;line-height:1.05;margin:20px 0 8px;color:var(--red);overflow-wrap:anywhere}
+#card p{margin:0 0 10px;overflow-wrap:anywhere}#card ul{padding-left:20px;margin:0 0 14px}#card .t{font-weight:700;font-size:20px}
+.go{width:100%}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="hud"><b>Joulurauha</b><div id="bar"><i></i></div><span id="stars">0 ★</span><button id="menu" class="hb">Valikko</button><button id="snd" class="hb" aria-label="Äänet päälle tai pois">Ääni</button></div>
+ <div id="mid"><canvas id="c" aria-label="Pelialue"></canvas></div>
+ <div id="panel"><div id="who"></div><div id="txt" aria-live="polite"></div><div id="btns"></div></div>
+</div>
+<div id="end" hidden><div id="card"></div></div>
+<script>
+{
+// ====== MUOKKAA TÄTÄ: tervehdyksen allekirjoitus ======
+const LAHETTAJA='Aleksi, Piia, Hertta ja Akusti';
+const ALKU='Hyvää joulua toivoo Aleksi perheineen!'; // näkyy heti alussa, kun linkissä on #nimi
+const TERVEHDYS='Rauhallista joulua, hyvää ruokaa ja sopivan vähän villasukkia!';
+// Omat linkit: osoitteen loppuun #esimerkki -> nimi ja viesti valmiina.
+// Avain pienillä kirjaimilla. Viestit näkyvät lähdekoodissa, joten ei mitään yksityistä.
+const VIESTIT={
+ esimerkki:{nimi:'Emma',viesti:'Tämä on esimerkkiviesti. Vaihda tähän oma tervehdyksesi.'},
+};
+// =======================================================
+const $=i=>document.getElementById(i),W=180,H=200,K=3;
+const cv=$('c'),g=cv.getContext('2d');cv.width=W*K;cv.height=H*K;
+const rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let rid=0;const wait=s=>{const id=rid;return new Promise(r=>setTimeout(()=>id===rid&&r(),s*1000))};
+function fit(){const m=$('mid'),s=Math.min(m.clientWidth/W,m.clientHeight/H);cv.style.width=W*s+'px';cv.style.height=H*s+'px'}
+new ResizeObserver(fit).observe($('mid'));fit();
+
+// ---------- tila ----------
+let P={nimi:'',hair:'#6b3f22',hat:'#c8323a',inho:0,toive:'',pet:0,mic:false};
+try{Object.assign(P,JSON.parse(localStorage.getItem('jrv2')||'{}'))}catch(e){}
+P.pet=2;
+const SUKU=['Isomummi','Mummi','Ukki','Pauliina','Pasi','Joona','Pihla','Lenni','Minna','Matias','Saara','Rosa-Maria','Christian','Niilo','Matilda','Eetu','Viola','Iso-Miro','Riia','Pikku-Miro','Lari','Mikko','Aleksi','Piia','Hertta','Akusti'];
+const SERK=['Joona','Pihla','Lenni','Matias','Saara','Niilo','Pikku-Miro'];
+let LINK=null;try{const h=decodeURIComponent(location.hash.slice(1)).trim().toLowerCase();if(h)LINK=VIESTIT[h]||{nimi:(h[0].toUpperCase()+h.slice(1)).slice(0,14)}}catch(e){}
+if(LINK&&LINK.nimi!==P.nimi){P.nimi=LINK.nimi;P.toive=''}
+let ST=null;try{ST=JSON.parse(localStorage.getItem('jrs2')||'null')}catch(e){}
+const saveST=()=>{try{localStorage.setItem('jrs2',JSON.stringify({i:cur,rauha,ss,tt,dark,nolla,R}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('jrv2',JSON.stringify(P))}catch(e){}};
+const PETS=[{n:'Kissa',all:'kissalle',lumi:'Lumikissa',gen:'kissan'},{n:'Koira',all:'koiralle',lumi:'Lumikoira',gen:'koiran'},{n:'Viola',all:'Mikko-enolle',lumi:'Lumi-Viola',gen:'Violan'},{n:'Kaktus',all:'kaktukselle',lumi:'Lumikaktus',gen:'kaktuksen'}];
+const INHO=[{n:'Silli',p:'silliä',c:'#c9ccd6'},{n:'Rosolli',p:'rosollia',c:'#a8327a'},{n:'Lanttulaatikko',p:'lanttulaatikkoa',c:'#e39a3b'},{n:'Kalahyytelö',p:'kalahyytelöä',c:'#cfe3b0'}];
+let rauha=80,R={},cur=0,ss=[],tt={},dark=false,nolla=false;const nT=()=>Object.keys(tt).length,sum=()=>ss.reduce((a,b)=>a+(b||0),0);
+function rau(d){rauha=clamp(rauha+d,0,100);$('bar').firstChild.style.width=rauha+'%';if(d<0)sfx('bad');if(rauha<=0&&!dark)nolla=true}
+function addStars(n){ss[cur]=Math.max(ss[cur]||0,n);$('stars').textContent=sum()+' ★';jingle();return n}
+
+// ---------- paneeli ----------
+function panel(who,text){$('who').textContent=who||'';$('txt').textContent=text||'';$('btns').className='';$('btns').replaceChildren()}
+// Pelinappien jälkeen (rämpytys) seuraavat napit lukitaan, kunnes sormi on hetken levossa
+let mash=false,lastTap=0;addEventListener('pointerdown',()=>lastTap=performance.now(),true);
+function lukitse(){const bs=[...$('btns').querySelectorAll('button')],t0=performance.now(),min=mash?900:150,rest=mash?450:0;mash=false;bs.forEach(b=>b.disabled=true);
+ const iv=setInterval(()=>{const n=performance.now();if(!bs[0]?.isConnected)return clearInterval(iv);if(n-t0>=min&&n-lastTap>=rest){bs.forEach(b=>b.disabled=false);clearInterval(iv)}},40)}
+function btn(label,fn,cls,ev='click'){if(ev==='pointerdown')mash=true;const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.addEventListener(ev,e=>{e.preventDefault();fn(b)});$('btns').append(b);return b}
+function ask(who,text,opts=['Jatka']){panel(who,text);return new Promise(r=>{opts.forEach((o,i)=>btn(o,()=>{sfx('tap');panel(who,'');r(i)}));lukitse()})}
+
+// ---------- äänet ----------
+let ac,master,muted=false,bgT=0,bgI=0,bgOn=true;
+function audio(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.connect(ac.destination);bgT=ac.currentTime+.1}catch(e){}}if(ac&&ac.state==='suspended')ac.resume()}
+addEventListener('pointerdown',audio);addEventListener('keydown',audio);
+$('snd').onclick=()=>{audio();muted=!muted;if(master)master.gain.value=muted?0:1;$('snd').textContent=muted?'Mykkä':'Ääni'};
+const hz=m=>440*2**((m-69)/12);
+function tone(m,t,d,v=.05,type='square',to){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain();o.type=type;o.frequency.setValueAtTime(hz(m),t);if(to)o.frequency.exponentialRampToValueAtTime(hz(to),t+d);a.gain.setValueAtTime(v,t);a.gain.setTargetAtTime(0,t+d*.7,.04);o.connect(a).connect(master);o.start(t);o.stop(t+d+.2)}
+function noise(d,v=.1,f=1500){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);const s=ac.createBufferSource(),q=ac.createBiquadFilter(),a=ac.createGain();q.type='lowpass';q.frequency.value=f;a.gain.value=v;s.buffer=b;s.connect(q).connect(a).connect(master);s.start()}
+function sfx(n){if(!ac)return;const t=ac.currentTime;({tap:()=>tone(76,t,.05,.04),good:()=>{tone(76,t,.07);tone(83,t+.08,.12)},bad:()=>tone(50,t,.22,.05,'sawtooth',43),thud:()=>noise(.2,.3,300),rip:()=>noise(.16,.25,5000),nam:()=>[72,76,79,84].forEach((m,i)=>tone(m,t+i*.06,.09)),howl:()=>tone(66,t,.9,.06,'triangle',73),cam:()=>noise(.08,.3,8000),crack:()=>noise(.12,.3,9000)})[n]?.()}
+function jingle(){if(ac)[72,76,79,76,84].forEach((m,i)=>tone(m,ac.currentTime+i*.1,.12,.05))}
+// taustalla: Deck the Halls (perinteinen)
+const BG=[[79,1.5],[77,.5],[76,1],[74,1],[72,1],[74,1],[76,1],[72,1],[74,.5],[76,.5],[77,.5],[74,.5],[76,1.5],[74,.5],[72,1],[71,1],[72,2]];
+function bg(){if(!ac)return;if(!bgOn||ac.state!=='running'){bgT=ac.currentTime+.2;return}
+ while(bgT<ac.currentTime+.3){const[m,d]=BG[bgI++%BG.length],s=.36;tone(m,bgT,d*s*.8,.016);if(d>=1)tone(m-24,bgT,.15,.03,'triangle');bgT+=d*s;if(bgI%BG.length===0)bgT+=.8}}
+
+// ---------- piirto ----------
+const B=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
+function disc(x,y,r,c){g.fillStyle=c;x=Math.round(x);y=Math.round(y);for(let i=-r;i<r;i++){const w=Math.round(Math.sqrt(r*r-(i+.5)**2));g.fillRect(x-w,y+i,w*2,1)}}
+function ball(x,y,r){disc(x,y,r,'#b9cbe6');disc(x-1,y-1,r-1,'#f4f8ff')}
+function text(s,x,y,sz=8,c='#fff',al='center'){g.font=`600 ${sz}px "Pixelify Sans",monospace`;g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)}
+function wrap(s,w,sz){g.font=`600 ${sz}px "Pixelify Sans",monospace`;const o=[];let l='';for(const q of s.split(' ')){if(l&&g.measureText(l+' '+q).width>w){o.push(l);l=q}else l=l?l+' '+q:q}o.push(l);return o}
+function bubble(s,x,y,max=120,z=8){const L=wrap(s,max-8,z),w=Math.max(...L.map(l=>g.measureText(l).width))+10,h=L.length*(z+1)+6,bx=clamp(x-w/2,2,W-w-2),by=Math.max(2,y-h-5);
+ B(bx,by+1,w,h-2,'#fffdf5');B(bx+1,by,w-2,h,'#fffdf5');B(clamp(x,bx+3,bx+w-6),by+h,3,2,'#fffdf5');L.forEach((l,i)=>text(l,bx+w/2,by+z+1.5+i*(z+1),z,'#35202a'))}
+const SK='#f3c39c';
+let per=function(x,y,o={}){x=Math.round(x);const b=o.small?8:o.tall?14:11,l=o.sit?0:o.small?3:5;y=Math.round(y+(o.bob?Math.sin(T*(o.bob===1?3:o.bob)+x)*1.2:0));
+ const c=o.c||'#3f6fb0',hr=o.hair||'#6b3f22',hx=x-5,hy=y-l-b-10;
+ if(l){B(x-4,y-l,3,l,'#2c3050');B(x+1,y-l,3,l,'#2c3050');B(x-5,y-1,4,1,'#1b1c30');B(x+1,y-1,4,1,'#1b1c30')}
+ B(x-6,y-l-b,12,b,c);B(x+4,y-l-b,2,b,'#0002');
+ for(let i=0;i<12;i+=2)B(x-6+i,y-l-b+4+(i/2%2),2,1,'#fff9');
+ if(o.up){B(x-8,y-l-b-5,2,7,c);B(x+6,y-l-b-5,2,7,c);B(x-8,y-l-b-7,2,2,SK);B(x+6,y-l-b-7,2,2,SK)}
+ else{B(x-8,y-l-b+1,2,b-4,c);B(x+6,y-l-b+1,2,b-4,c);B(x-8,y-l-3,2,2,SK);B(x+6,y-l-3,2,2,SK)}
+ B(hx,hy,10,10,SK);B(hx+8,hy+3,2,7,'#0001');
+ if(!o.bald)B(hx,hy-1,10,3,hr);B(hx-1,hy,1,o.long?12:6,hr);B(hx+10,hy,1,o.long?12:6,hr);if(o.bun){B(x-2,hy-4,4,3,hr)}
+ if(o.shut){B(x-3,hy+5,2,1,'#35202a');B(x+1,hy+5,2,1,'#35202a')}else{B(x-3,hy+4,1,2,'#35202a');B(x+2,hy+4,1,2,'#35202a')}
+ if(o.gl){B(x-4,hy+3,3,1,'#333');B(x+1,hy+3,3,1,'#333');B(x-1,hy+4,2,1,'#333')}
+ B(x-4,hy+6,1,1,'#e88f7f');B(x+3,hy+6,1,1,'#e88f7f');
+ if(o.m==='o')B(x-1,hy+7,2,2,'#7a2230');else if(o.m==='f'){B(x-1,hy+7,2,1,'#7a2230');B(x-2,hy+8,1,1,'#7a2230');B(x+1,hy+8,1,1,'#7a2230')}else{B(x-1,hy+8,2,1,'#7a2230');B(x-2,hy+7,1,1,'#7a2230');B(x+1,hy+7,1,1,'#7a2230')}
+ if(o.beard!=null){const d=Math.round(o.beard);B(hx,hy+6+d,10,5,'#f2f2ee');B(hx+2,hy+11+d,6,2,'#f2f2ee');B(hx-1,hy+4+d,1,3,'#f2f2ee');B(hx+10,hy+4+d,1,3,'#f2f2ee')}
+ if(o.hat){if(o.tonttu){B(hx,hy-5,10,4,o.hat);B(hx+4,hy-8,6,3,o.hat);B(hx+10,hy-8,3,3,'#fff');B(hx-1,hy-2,12,3,'#fff')}else{B(hx,hy-4,10,5,o.hat);B(hx-1,hy,12,1,'#fff8');B(x-1,hy-7,3,3,'#fff')}}};
+let lamps=[];const _per=per;per=(x,y,o={})=>{_per(x,y,o);if(!dark)return;const b=o.small?8:o.tall?14:11,l=o.sit?0:o.small?3:5,m=g.getTransform(),hy=y-l-b-10;B(x-5,hy+1,10,1,'#222');lamps.push([(m.a*x+m.e)/K,(m.d*(hy+1.5)+m.f)/K,m.a/K])};
+function gloom(){if(!dark){lamps=[];return}B(0,0,W,sc.gh||H,'#040820'+(sc.dim||'66'));for(const[x,y,k]of lamps){disc(x,y+4*k,Math.round(17*k),'#fff2b01c');disc(x,y+2*k,Math.round(9*k),'#fff2b030');disc(x,y,Math.round(2*k),'#fffbe0')}lamps=[]}
+const me=(x,y,o={})=>per(x,y,{hair:P.hair,hat:P.hat,c:'#2f8a78',...o});
+const FAM={
+ aiti:(x,y,o)=>per(x,y,{hair:'#8a4a26',long:1,c:'#b8374a',...o}),isa:(x,y,o)=>per(x,y,{hair:'#3b2a22',tall:1,c:'#3a5b8c',...o}),
+ mummo:(x,y,o)=>per(x,y,{hair:'#dcdce4',bun:1,gl:1,c:'#7d4f96',...o}),pappa:(x,y,o)=>per(x,y,{hair:'#dcdce4',bald:1,gl:1,c:'#5b6b3a',...o}),
+ sisko:(x,y,o)=>per(x,y,{hair:'#e0b050',long:1,small:1,c:'#e07a9a',...o}),veli:(x,y,o)=>per(x,y,{hair:'#c98a3a',small:1,c:'#e0a03a',...o}),
+ tati:(x,y,o)=>per(x,y,{hair:'#c0392b',long:1,c:'#1f8f9a',...o}),seta:(x,y,o)=>per(x,y,{hair:'#4a3a2a',tall:1,c:'#8a5a2a',m:'s',...o})};
+function pet(x,y,t=P.pet,hat){x=Math.round(x);y=Math.round(y);
+ if(t===3){B(x-4,y-6,8,6,'#b5562f');B(x-5,y-7,10,2,'#cf6b3f');B(x-3,y-18,6,11,'#3f8f4a');B(x-7,y-14,4,2,'#3f8f4a');B(x-7,y-17,2,4,'#3f8f4a');B(x+3,y-12,4,2,'#3f8f4a');B(x+5,y-15,2,4,'#3f8f4a');for(let i=0;i<4;i++)B(x-2+i%2*3,y-17+i*2,1,1,'#d8f0c0');B(x-1,y-14,1,1,'#222');B(x+1,y-14,1,1,'#222');if(hat){B(x-3,y-21,6,3,'#c8323a');B(x+3,y-22,2,2,'#fff')}return}
+ const c=['#e08a3c','#8a5a34','#d9a566'][t],d=['#b8662a','#5f3b20','#fff1dc'][t],s=t===2?-3:0;
+ B(x-7-s/2,y-8-s,13+s,7+s/2,c);B(x-6,y-2,2,2,d);B(x+3,y-2,2,2,d);B(x+2,y-13-s,8,7,c);
+ if(t===0){B(x+2,y-15,2,2,c);B(x+8,y-15,2,2,c);B(x-9,y-13+Math.round(Math.sin(T*3)),2,7,c);B(x-4,y-8,1,4,d);B(x-1,y-8,1,4,d)}
+ if(t===1){B(x+1,y-13,2,6,d);B(x+9,y-13,2,6,d);B(x-9,y-10-Math.round(Math.abs(Math.sin(T*9))*2),3,2,c)}
+ if(t===2){B(x+2,y-12,2,2,d);B(x+8,y-12,2,2,d);B(x+3,y-6,6,2,d)}
+ B(x+4,y-10-s,1,1,'#222');B(x+7,y-10-s,1,1,'#222');B(x+5,y-8-s,2,1,'#5a2a2a');
+ if(hat){B(x+3,y-17-s,6,3,'#c8323a');B(x+8,y-18-s,2,2,'#fff')}}
+pet=(x,y,t,hat)=>{g.save();g.translate(Math.round(x),Math.round(y));g.scale(.8,.8);per(0,0,{small:1,hair:'#e8c070',bun:1,c:'#f08aa8',hat:hat?'#c8323a':0,tonttu:1});g.restore()};
+FAM.iso=(x,y,o)=>per(x,y,{hair:'#f4f4f8',bun:1,gl:1,c:'#5a6a9a',...o});
+const flakes=[...Array(46)].map(()=>[rnd(0,W),rnd(0,H),rnd(9,24)]);
+function snow(h=H,x0=0,x1=W){for(const f of flakes){const y=(f[1]+T*f[2])%H,x=(f[0]+Math.sin(T+f[1])*4+W)%W;if(y<h&&x>x0&&x<x1)B(x,y,f[2]>17?2:1,f[2]>17?2:1,'#fff')}}
+function sky(h=130){const c=['#141d44','#1b2754','#253567','#34457a','#4a5a8c'];c.forEach((k,i)=>B(0,i*h/5,W,h/5+1,k));for(let i=0;i<26;i++)if((i+T*.7|0)%7)B(i*47%W,i*29%(h*.6),1,1,'#fff6d0')}
+function fir(x,y,s,c='#1f4a44',top='#e6eefb'){for(let i=0;i<4;i++){const w=s*(.35+i*.22);for(let j=0;j<s*.4;j++){const q=w*j/(s*.4);B(x-q/2,y-s*1.5+i*s*.32+j,q,1,j<2?top:c)}}B(x-2,y-2,4,3,'#4a3022')}
+function house(x,y,w,h,c,lit=1){B(x,y-h,w,h,c);B(x+w-4,y-h,4,h,'#0002');for(let i=4;i<h;i+=5)B(x,y-h+i,w,1,'#0001');for(let i=0;i<w/3;i++)B(x-4+i*1.5,y-h-i,w+8-i*3,1,i<4?'#cfdcf0':'#f4f8ff');B(x-4,y-h,w+8,2,'#b9cbe6');
+ for(const q of w>50?[.14,.66]:[.55]){const a=x+w*q;B(a-1,y-h*.75,14,14,'#fff');B(a,y-h*.75+1,12,12,lit?'#ffcf5a':'#26335e');B(a+5,y-h*.75+1,2,12,'#fff');B(a,y-h*.75+6,12,1,'#fff')}}
+function nuutti(x,y,o={}){x=Math.round(x);y=Math.round(y+(o.bob?Math.sin(T*o.bob)*1.3:0));const f='#7a5a3c',d='#5a3f28';
+ B(x-6,y-3,4,3,'#2a1d18');B(x+2,y-3,4,3,'#2a1d18');B(x-8,y-19,16,16,f);B(x-10,y-18,3,11,f);B(x+7,y-18,3,11,f);for(let i=0;i<22;i++)B(x-9+(i*7)%18,y-18+(i*5)%15,1,3,i%3?d:'#9a7a55');for(let i=-8;i<8;i+=2)B(x+i,y-4,1,2+(i&2?1:0),f);
+ B(x-8,y-11,16,2,'#e0c060');B(x+1,y-9,2,4,'#e0c060');B(x-6,y-30,12,12,f);
+ B(x-5,y-28,10,11,'#efe6d2');for(const[a,b,w]of[[-4,-27,3],[1,-25,3],[-5,-20,2],[2,-19,3]])B(x+a,y+b,w,1,'#4a3a2c');B(x-3,y-25,2,2,'#1a1010');B(x+1,y-25,2,2,'#1a1010');B(x-1,y-24,2,4,'#c9b48c');B(x-2,y-19,4,o.m==='o'?2:1,'#7a2230');for(let i=-3;i<4;i++)B(x+i,y-17,1,3+(i&1),'#e0c060');
+ B(x-8,y-31,3,3,'#d9c8a0');B(x-10,y-35,3,5,'#d9c8a0');B(x-9,y-37,2,2,'#fff3d0');B(x+5,y-31,3,3,'#d9c8a0');B(x+7,y-35,3,5,'#d9c8a0');B(x+7,y-37,2,2,'#fff3d0');
+ if(o.keppi!==0){B(x+10,y-24,2,24,'#a8743f');disc(x+11,y-24,2,'#ffcf5a')}}
+function win(x,y,w,h,peikko){B(x-3,y-3,w+6,h+6,'#f7ead0');B(x,y,w,h,'#1b2754');B(x,y+h-7,w,7,'#e6eefb');
+ if(peikko){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();nuutti(x+w/2+Math.sin(T*.8)*4,y+h+8,{keppi:0});g.restore()}
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();snow(H,x,x+w);g.restore();B(x+w/2-1,y,2,h,'#f7ead0');B(x,y+h/2,w,2,'#f7ead0');B(x-5,y+h+3,w+10,3,'#e0cda8')}
+function tree(x,y){fir(x,y,40,'#2f6b4a','#3f8a5c');B(x-6,y-1,12,6,'#8a4a2a');const k=['#ffcf5a','#e0454f','#6fb7e8','#fff'];for(let i=0;i<16;i++){const r=i/16,yy=y-8-r*44,ww=(1-r)*15;const on=(i+(T*2|0))%3;B(x+Math.sin(i*2.4)*ww,yy,2,2,on?k[i%4]:'#ffffffaa')}B(x-1,y-65,3,7,'#ffcf5a');B(x-3,y-63,7,3,'#ffcf5a')}
+function room(o={}){B(0,0,W,140,'#9a4a43');for(let i=0;i<W;i+=12)B(i,0,5,140,'#a5544b');B(0,108,W,32,'#7a3a36');B(0,106,W,3,'#f7ead0');for(let y=140;y<H;y+=10){B(0,y,W,10,y/10%2?'#b57a45':'#a96f3d');for(let x=(y*3)%40;x<W;x+=40)B(x,y,1,10,'#8a5830')}
+ if(o.win!==0)win(o.wx??20,28,42,40,o.peikko);if(o.tree!==0)tree(o.tx??152,138);
+ for(let i=0;i<12;i++){const x=i*16+4,y=5+Math.sin(i/11*Math.PI*3)*3;B(x,y,16,1,'#2b4a34');B(x+6,y+1,3,3,['#ffcf5a','#e0454f','#6fb7e8'][(i+(T*2|0))%3])}}
+// kätkötontut
+let kt=null;function hide(x,y){kt={x,y,f:0}}
+function drawT(){if(!kt)return;const u=kt.f?Math.max(0,8-(T-kt.f)*20):Math.sin(T*1.5)*1.5-1,{x,y}=kt;if(kt.f&&T-kt.f>1.4){kt=null;return}if(kt.f){text('+1 tonttu',x,y-14-(T-kt.f)*8,8,'#ffcf5a');return}
+ g.save();g.beginPath();g.rect(x-7,y-16,14,16);g.clip();B(x-3,y-6-u,6,6,SK);B(x-3,y-10-u,6,4,'#c8323a');B(x-1,y-13-u,3,3,'#c8323a');B(x-2,y-5-u,1,1,'#222');B(x+1,y-5-u,1,1,'#222');B(x-3,y-3-u,6,5,'#eee');g.restore()}
+function snowman(x,y,o){const r=[17,13,9],a=o.off||[0,0,0];let cy=y,px=x;const pos=[];r.forEach((q,i)=>{cy-=i?q+r[i-1]*.62:q;px+=a[i]||0;ball(px,cy,q);pos.push([px,cy])});const[hx,hy]=pos[2],[bx,by]=pos[1];
+ const t=o.tyyppi;if(t===2){if(P.pet===0){for(const s of[-7,3])for(let i=0;i<5;i++)B(hx+s+(s<0?0:4-i),hy-13+i,i+1,1,'#e6eefb')}if(P.pet===1){B(hx-12,hy-6,4,10,'#d5e2f5');B(hx+8,hy-6,4,10,'#d5e2f5')}if(P.pet===2){disc(hx-7,hy-7,3,'#e6eefb');disc(hx+7,hy-7,3,'#e6eefb')}if(P.pet===3)for(let i=0;i<14;i++)B(px+Math.cos(i*1.9)*11,by+Math.sin(i*1.9)*11,2,2,'#4a9a5a')}
+ B(hx-4,hy-3,2,2,'#222');B(hx+2,hy-3,2,2,'#222');for(let i=-3;i<4;i++)B(hx+i,hy+4+(Math.abs(i)<2?1:0),1,1,'#222');B(bx-1,by-4,2,2,'#222');B(bx-1,by+2,2,2,'#222');
+ if(t===1){B(hx-5,hy+2,10,2,'#4a3022');B(hx-9,by-7,18,3,'#3a5b8c')}
+ if(o.nena===0){B(hx,hy,7,2,'#e8792b');B(hx+7,hy,2,1,'#e8792b')}if(o.nena===1){B(hx,hy-1,6,2,'#f5d547');B(hx+5,hy+1,3,2,'#f5d547')}if(o.nena===2){B(hx-1,hy-1,4,3,'#d22');}
+ if(o.kasi===0){B(bx-24,by-6,13,1,'#5a3a22');B(bx+11,by-6,13,1,'#5a3a22');B(bx-22,by-9,1,3,'#5a3a22');B(bx+21,by-9,1,3,'#5a3a22')}if(o.kasi===1){B(bx+16,by-22,2,48,'#a8743f');B(bx+11,by-25,12,3,'#c33');B(bx+11,by-3,6,2,'#5a3a22')}if(o.kasi===2)for(let i=-12;i<=12;i+=3)B(bx+i,by+4-Math.abs(i)/3,2,2,['#ffcf5a','#e0454f','#6fb7e8'][(i+12+(T*3|0)*3)/3%3|0]);
+ if(o.hattu===0){B(hx-8,hy-9,16,3,'#fff');B(hx-7,hy-14,14,5,'#c8323a');B(hx-2,hy-18,10,4,'#c8323a');B(hx+8,hy-19,4,4,'#fff')}if(o.hattu===1){B(hx-6,hy-17,12,10,'#4a7ac0');B(hx-7,hy-8,14,2,'#6b98d8');B(hx-6,hy-14,12,1,'#7fa8e0')}if(o.hattu===2){B(hx-8,hy-15,16,8,'#8a8f9a');B(hx-12,hy-13,4,2,'#333');B(hx+8,hy-13,4,2,'#333');B(hx-8,hy-15,16,2,'#b5bac4')}}
+
+// ---------- silmukka ----------
+let sc={},T=0,last=0;
+function go(o){sc=o;kt=null}
+function frame(n){const dt=Math.min(.05,(n-last)/1000||0);last=n;T+=dt;g.setTransform(K,0,0,K,0,0);sc.step?.(dt);lamps=[];sc.draw?.(dt);gloom();drawT();bg();requestAnimationFrame(frame)}
+const xy=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();const[x,y]=xy(e);try{cv.setPointerCapture(e.pointerId)}catch(_){}if(kt&&!kt.f&&Math.abs(x-kt.x)<13&&Math.abs(y-kt.y+7)<14){kt.f=T;tt[cur]=1;sfx('good');rau(3);return}sc.down?.(x,y)});
+cv.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='mouse')sc.move?.(...xy(e),!!e.buttons)});
+cv.addEventListener('pointerup',e=>sc.up?.(...xy(e)));cv.addEventListener('pointercancel',()=>sc.up?.(0,0));
+const keys={};addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key.startsWith('Arrow')||(e.key===' '&&e.target.tagName!=='BUTTON'))e.preventDefault();if(e.key===' '&&e.target.tagName==='BUTTON')return;keys[e.key]=1;if(!e.repeat||e.key!==' ')sc.key?.(e.key)});addEventListener('keyup',e=>{keys[e.key]=0;if(e.key===' ')sc.up?.(0,0)});
+
+// ---------- 0 alku ----------
+function title(){go({draw(){sky(120);disc(160,76,9,'#fff4d0');disc(164,73,8,'#34457a');for(let i=0;i<9;i++)fir(i*24-4,118+(i%3)*3,18+(i%3)*4,'#22406a','#8fa5cc');B(0,112,W,90,'#dfe9f8');B(0,118,W,3,'#eef4fd');house(52,142,76,34,'#a63a32');B(86,120,10,22,'#5a2a22');B(93,131,1,2,'#ffcf5a');B(108,86,7,12,'#7a4a3a');for(let i=0;i<4;i++){const q=(T*.5+i/4)%1;disc(112+Math.sin(q*6)*3,84-q*26,2+q*3|0,'#ffffff55')}
+ fir(24,158,34);fir(162,162,38);B(0,162,W,40,'#f4f8ff');snowman(140,190,{off:[0,1,-1],hattu:0,nena:0,kasi:0});FAM.sisko(42,182,{bob:1,hat:'#e0454f'});me(60,184,{bob:1});pet(82,186,P.pet,1);snow();
+ text('Joulurauhan',90,34,23,'#3a1420');text('Joulurauhan',90,32,23,'#ffcf5a');text('vartija',90,56,23,'#3a1420');text('vartija',90,54,23,'#fff4dc');text('Suvun aatto',90,70,11,'#ffcf5a')}});}
+async function setup(){
+ go({draw(){room({tx:158});B(50,150,80,30,'#7a2f3a');B(54,153,72,24,'#93404a');g.save();g.translate(90,172);g.scale(3,3);me(0,0,{bob:1,m:'s'});g.restore();pet(140,182,P.pet,1)}});
+ await new Promise(r=>{panel('Kuka vartioi joulurauhaa?','');$('btns').className='names';SUKU.forEach(n=>btn(n,()=>{P.nimi=n;r()}));btn('Joku muu',()=>{panel('Ensin tärkein','Kirjoita nimesi.');const i=document.createElement('input');i.id='nimi';i.maxLength=14;i.placeholder='Nimi tai lempinimi';i.autocomplete='off';i.className='full';$('btns').append(i);const f=()=>{P.nimi=i.value.trim()||'Salainen tonttu';i.blur();r()};i.onkeydown=e=>{if(e.key==='Enter')f()};btn('Se olen minä',f,'full');i.focus()})});
+ await new Promise(r=>{panel(`Hei, ${P.nimi}!`,'');[['Tukka','hair',['#2a1d18','#6b3f22','#e0b050','#c0502a','#e07ab8','#5aa0d8']],['Pipo','hat',['#c8323a','#2f8a5a','#3a5bb0','#ffcf5a','#8a4aa8','#222738']]].forEach(([n,k,cs])=>{const d=document.createElement('div');d.className='sw';const s=document.createElement('span');s.textContent=n;d.append(s);cs.forEach((c,j)=>{const b=document.createElement('button');b.style.background=c;b.setAttribute('aria-label',n+' '+(j+1));b.className=P[k]===c?'on':'';b.onclick=()=>{P[k]=c;d.querySelectorAll('button').forEach(q=>q.className=q===b?'on':'');sfx('tap')};d.append(b)});$('btns').append(d)});btn('Näyttää hyvältä',r,'full')});
+ P.inho=await ask('','Mitä jouluruokaa et söisi edes pukin pyynnöstä?',INHO.map(p=>p.n));
+ await new Promise(r=>{panel('Kirje joulupukille','Mitä toivot lahjaksi?');const i=document.createElement('input');i.id='toive';i.maxLength=26;i.placeholder='esim. uusi puhelin';i.autocomplete='off';i.value=P.toive;i.className='full';$('btns').append(i);const f=()=>{P.toive=i.value.trim()||'maailmanrauha';i.blur();r()};i.onkeydown=e=>{if(e.key==='Enter')f()};btn('Lähetä kirje',f,'full')});
+ save();
+ const m=await ask('','Illalla käydään laulamassa naapureille. Ohjaatko ääntä sormella vai laulatko oikeasti mikrofoniin?',['Sormella','Laulan oikeasti']);
+ P.mic=m===1;save();if(m===1){if(await mic.on()){mic.off();await ask('','Mikrofoni toimii. Naapureita on varoitettu.')}else{P.mic=false;await ask('','Mikrofonia ei saatu käyttöön täällä, joten ohjaat ääntä sormella. Naapurit huokaisevat helpotuksesta.')}}
+}
+
+
+// ---------- 0 glögihetki ----------
+async function glogi(){
+ const AD=['Ukki','Mummi','Isomummi','Pasi','Pauliina','Minna','Christian','Rosa-Maria','Matilda','Eetu','Lari-eno','Iso-Miro','Aleksi','Piia'],KI=['Joona','Pihla','Lenni','Matias','Saara','Niilo','Pikku-Miro','Hertta','Akusti'];
+ const RQ=[()=>[pick(AD.filter(n=>n!=='Mummi')),pick(['Se vahvempi glögi, kiitos!','Lasimukiin, kiitos.','Aikuisten glögiä, sitä oikeaa.']),0],
+  ()=>[pick(AD),pick(['Ajan illalla, alkoholiton kiitos.','Tonttumukiin, kiitos!','Alkoholitonta, jos on.']),1],
+  ()=>['Riia',pick(['Minulle alkoholiton. Vauva kiittää!','Alkoholiton, kiitos. Tämä tyyppi potkii jo.']),1],
+  ()=>[pick(KI),pick(['Lasten glögiä!','Sitä lasten glögiä, kiitos!','Onks lasten glögiä?']),2],
+  ()=>[pick(KI),pick(['Lasten glögiä! Ja pipari!','Minulle lasten glögiä, mutta isoon mukiin.']),2],
+  ()=>['Viola',pick(['Tuo! Tuo!','*osoittaa oravakulhoa*','Lii-sii!']),3],
+  ()=>['Mikko-eno',pick(['Rusinoita ja manteleita, kiitos! Paljon!','Saanko oravakulhosta? Kaksi kourallista?']),3],
+  ()=>['Mummi',pick(['Minä otan... mitä minä olinkaan ottamassa? Ai niin, sen vahvemman.','Lasimukiin. Tai oliko se tonttumuki? Ei kun lasimukiin!']),0]];
+ const LK={Mummi:FAM.mummo,Isomummi:FAM.iso,Ukki:FAM.pappa,Pasi:FAM.seta};
+ let run=false,left=30,rq=null,ok=0,say='',st=0,res,busy=false,last='';
+ const next=()=>{let q;do q=pick(RQ)();while(q[0]===P.nimi||q[0]===last);last=q[0];rq=q};
+ const ans=i=>{if(!run||busy||!rq)return;busy=true;const k=rq[2];if(i===k){ok++;rau(1);sfx('good');say=pick(['Kiitos!','Juuri tätä!','Mmm, kiitos!'])}
+  else{rau(k===2&&i===0?-6:-2);sfx('bad');say=k===2&&i===0?'EI! Lapsille tiivisteglögiä!':i===3?'Rusinoita? No... kiitos?':pick(['Tämä on väärä muki!','Hetkinen, tämä ei ole se.','Ei ihan.'])}
+  st=T+.8;wait(.55).then(()=>{busy=false;if(run)next()})};
+ go({draw(){room({tx:160,wx:14});const n=rq?.[0];
+  if(n){const kid=KI.includes(n);g.save();g.translate(90,174);g.scale(2,2);if(n==='Viola')pet(0,0,2,1);else if(LK[n])LK[n](0,0,{bob:1,m:'o'});else per(0,0,{small:kid,tall:!kid&&['Christian','Eetu','Lari-eno','Iso-Miro','Aleksi','Mikko-eno'].includes(n),long:!kid&&['Pauliina','Minna','Rosa-Maria','Matilda','Riia','Piia'].includes(n),hair:['#6b3f22','#2a1d18','#e0b050','#c0502a','#8a4a26'][n.length%5],c:['#3f6fb0','#b8374a','#2f8a5a','#8a4aa8','#e0a03a'][(n.charCodeAt(0)+n.length)%5],bob:1,m:'o'});if(n==='Riia')B(6,-14,2,6,'#b8374a');g.restore()}
+  B(14,172,152,6,'#fff');B(14,178,152,14,'#e8dcc0');for(let i=0;i<4;i++){B(24+i*10,166,7,6,'#c8323a');B(25+i*10,167,2,2,'#fff')}for(let i=0;i<4;i++){B(124+i*10,164,6,8,'#f0d0b0');B(125+i*10,166,4,5,'#8a1a2a')}disc(90,170,6,'#a8743f');for(let i=0;i<5;i++)B(86+i*2,166,1,1,i%2?'#3a1a10':'#f0e0c0');if(n)text(n,90,188,10,'#7a2230');
+  text(Math.ceil(left)+' s',160,20,12,'#ffcf5a');text('Oikein '+ok,26,20,9);if(st>T)bubble(say,90,104,140);else if(rq)bubble(rq[1],90,104,150,9)},
+ step(dt){if(!run)return;left-=dt;if(left<=0){run=false;rq=null;res()}},key(k){if(k>='1'&&k<='4')ans(k-1)},T:()=>{if(rq&&!busy)ans(rq[2])}});
+ hide(30,140);
+ await ask('Matilda','Glögihetki! Lasisiin glögimukeihin se vahvempi glögi, tonttumukeihin alkoholiton ja lapsille tiivisteglögiä. Kuuntele, kuka pyytää mitä.',['Kauhat valmiina']);
+ panel('','');$('btns').className='ctl';[['Lasi-muki',0],['Tonttu-muki',1],['Lasten glögi',2],['Orava-kulho',3]].forEach(([l,i])=>{const b=btn(l,()=>ans(i),'','pointerdown');b.style.fontSize='14px'});
+ next();run=true;await new Promise(r=>res=r);R.glogi=ok;const n=addStars(ok>=16?3:ok>=9?2:1);
+ await ask('Matilda',n===3?'Ammattilainen! Kukaan ei saanut väärää glögiä.':n===2?'Melkein kaikki saivat oikean mukin. Ukki ei huomannut mitään.':'Lapset saivat alkoholitonta, aikuiset rusinoita. Ihan hyvä aatto silti.')}
+// tiskikone, juokseva vitsi
+async function tiski(k){const w=['Minna','Pauliina','Pasi'][k%3];const a=await ask(w,pick(['Tiskikone päälle! Kuka laittaa?','Onko joku laittanut tiskikoneen päälle? Taas?','Muistakaa tiskikone! Aikataulun mukaan nyt.']),['Laitan sen päälle!','Joku muu varmaan laittaa']);
+ if(a===0){R.tiski=(R.tiski||0)+1;rau(3);sfx('good')}else{rau(-2);await ask(w,'Kukaan ei laittanut. Puhtaita mukeja ei ole enää yhtään.')}}
+
+// ---------- 1 joulupöytä ----------
+async function poyta(){
+ const GW=7,GH=11,C=10,X0=55,Y0=68,FO=[{n:'Kinkku',c:'#ec9191'},{n:'Peruna',c:'#ead27c'},{n:'Lihapullat',c:'#8a5230'},{n:'Porkkanalaatikko',c:'#e0662a'},{n:'Savukala',c:'#d99a5a'},{n:'Aurajuustosinappi',c:'#e8d24a'}],BAD=INHO[P.inho];
+ const SH=[[[0,0],[1,0],[0,1],[1,1]],[[-1,0],[0,0],[1,0]],[[0,0],[1,0]],[[-1,0],[0,0],[1,0],[0,1]],[[0,0],[0,1],[1,1]],[[-1,0],[0,0],[1,0],[1,1]]];
+ let G=[...Array(GH)].map(()=>Array(GW).fill(0)),pc=null,run=false,left=60,rows=0,fed=0,ft=0,say='',sayT=0,mm=0,pt=10,res;
+ const blk=(x,y,f)=>{B(x,y,C,C,f.c);B(x,y,C,2,'#fff5');B(x,y+C-2,C,2,'#0003');B(x+C-1,y,1,C,'#0002');if(f===BAD){B(x+2,y+4,1,1,'#222');B(x+6,y+4,1,1,'#222');B(x+3,y+7,4,1,'#222')}};
+ const ok=(s,x,y)=>s.every(([a,b])=>x+a>=0&&x+a<GW&&y+b<GH&&(y+b<0||!G[y+b][x+a]));
+ const speak=s=>{say=s;sayT=T+2.8};
+ const spawn=()=>{pc={s:pick(SH),f:Math.random()<.2?BAD:pick(FO),x:3,y:0};if(!ok(pc.s,3,0)){G=G.map(r=>r.map(()=>0));rau(-8);speak('Vyö auki! Nyt mahtuu taas.');sfx('thud')}};
+ const lock=()=>{for(const[a,b]of pc.s)if(pc.y+b>=0)G[pc.y+b][pc.x+a]=pc.f;if(pc.f===BAD){rau(-4);speak(`Yök, ${BAD.p}!`)}else sfx('tap');
+  const n=G.filter(r=>r.every(c=>c)).length;if(n){G=G.filter(r=>!r.every(c=>c));while(G.length<GH)G.unshift(Array(GW).fill(0));rows+=n;rau(3*n);sfx('nam');speak(pick(['Ethän sinä ole syönyt mitään! Vai kysyinkö jo?','Otahan lisää! ...Mitä minä olinkaan sanomassa?','Missä minun lasini ovat? Ai, päässä. Ota lisää!','Laitoinko minä jo piparijäätelön sulamaan?','Santsaa, santsaa! Kenen lautanen tämä olikaan?']))}spawn()};
+ const mv=d=>{if(run&&ok(pc.s,pc.x+d,pc.y))pc.x+=d},rot=()=>{if(!run)return;const s=pc.s.map(([a,b])=>[-b,a]);for(const k of[0,1,-1])if(ok(s,pc.x+k,pc.y)){pc.s=s;pc.x+=k;return}},drop=()=>{if(!run)return;while(ok(pc.s,pc.x,pc.y+1))pc.y++;lock()};
+ const feed=()=>{if(!run)return;if(pc.f===BAD){fed++;rau(2);sfx('good');speak('Mikko-eno: Nam! Onko vielä?')}else{rau(-2);speak('Hei, se oli sinun lautasellesi! Mikko-eno kiittää.')}mm=T+1;spawn()};
+ let sx,sy,moved;
+ go({draw(){room({tree:0,wx:10,peikko:left<44&&left>32});B(0,150,W,50,'#f7ead0');for(let i=0;i<W;i+=8)B(i,150,4,3,'#c8323a');B(0,188,W,12,'#e3d2b0');
+  FAM.mummo(24,150,{sit:1,bob:1,m:sayT>T?'o':'s'});pet(130,mm>T?150:152,P.pet,1);per(158,150,{sit:1,tall:1,hair:'#6b4a30',c:'#3f6a8a',m:mm>T?'o':'s',bob:1});text('Mikko',158,108,7,'#fff4dc');
+  B(X0-6,Y0-5,GW*C+12,GH*C+12,'#cfd8e6');B(X0-4,Y0-3,GW*C+8,GH*C+8,'#fff');B(X0,Y0,GW*C,GH*C,'#edf1f8');for(let i=1;i<GW;i++)B(X0+i*C,Y0,1,GH*C,'#dde4ef');
+  G.forEach((r,y)=>r.forEach((f,x)=>f&&blk(X0+x*C,Y0+y*C,f)));if(pc){let gy=pc.y;while(ok(pc.s,pc.x,gy+1))gy++;for(const[a,b]of pc.s){if(gy+b>=0)B(X0+(pc.x+a)*C+1,Y0+(gy+b)*C+1,C-2,C-2,'#0001');if(pc.y+b>=0)blk(X0+(pc.x+a)*C,Y0+(pc.y+b)*C,pc.f)}text(pc.f.n,90,Y0-9,8,pc.f===BAD?'#ffb0a0':'#fff4dc')}
+  for(const[x,y]of[[16,176],[158,172]]){B(x-1,y-14,3,12,'#fff');B(x-1,y-18+Math.round(Math.sin(T*9)*.6),3,4,'#ffcf5a');B(x-5,y-2,11,3,'#c9a24a')}
+  text(Math.ceil(left)+' s',160,50,12,'#ffcf5a');text('Rivit '+rows,160,62,8);if(sayT>T)bubble(say,34,118,92)},
+ step(dt){if(!run)return;left-=dt;ft+=dt;pt-=dt;if(pt<0&&P.pet<3){pt=11;let y=G.findIndex(r=>r.some(c=>c));if(y>=0){G[y]=G[y].map(()=>0);mm=T+1;speak(`${PETS[P.pet].n} nappasi lautaselta!`);sfx('good')}}
+  if(ft>.68-(60-left)*.004){ft=0;if(ok(pc.s,pc.x,pc.y+1))pc.y++;else lock()}if(left<=0){run=false;pc=null;res()}},
+ down(x,y){sx=x;sy=y;moved=0},move(x,y,d){if(!d||sx==null)return;while(x-sx>9){mv(1);sx+=9;moved=1}while(sx-x>9){mv(-1);sx-=9;moved=1}if(y-sy>30){drop();sy=y+999;moved=1}},up(){if(sx!=null&&!moved)rot();sx=null},
+ key(k){({ArrowLeft:()=>mv(-1),ArrowRight:()=>mv(1),ArrowUp:rot,ArrowDown:drop,' ':feed})[k]?.()}});
+ hide(118,66);
+ await ask('Mummi',`Noin, kultaseni, lautanen täyteen! Täytä vaakarivit, niin mahtuu lisää. Jos vastaan tulee ${BAD.p}, sujauta se salaa ${PETS[P.pet].all}.`,['Hyvää ruokahalua']);
+ panel('','');$('btns').className='ctl';btn('←',()=>mv(-1),'','pointerdown').ariaLabel='Vasemmalle';btn('↻',rot,'','pointerdown').ariaLabel='Käännä';btn('→',()=>mv(1),'','pointerdown').ariaLabel='Oikealle';btn('↓',drop,'','pointerdown').ariaLabel='Pudota';btn(P.pet===3?'Piilota kaktuksen ruukkuun':`Sujauta ${PETS[P.pet].all}`,feed,'wide','pointerdown');
+ spawn();run=true;await new Promise(r=>res=r);R.rows=rows;R.fed=fed;const n=addStars(rows>=4?3:rows>=2?2:1);
+ await ask('Mummi',n===3?'No nyt söit kunnolla! Piparijäätelö on vielä edessä. Laitoinko sen sulamaan?':'Söit kuin lintu. Pakkaan sinulle rasian mukaan. Tai kolme.')}
+
+// ---------- 2 sukulaisbingo ----------
+async function bingo(){
+ const Q=[['Parisuhde-kysely',['No, joko sitä on joku mielitietty?','Kukas sulle koko ajan viestittelee, hm?']],['Oletpa kasvanut',['Herranen aika, sähän olet venähtänyt!','Viimeksi olit ihan tämän kokoinen!']],['Tulevaisuus',['Ja mikäs susta tulee isona?','Onko ammatti jo mietittynä?']],['Puhelimet',['Me tuijotettiin seinää ja oltiin onnellisia.','Aina se nenä kiinni siinä ruudussa!']],['Ennen oli oikeita talvia',['Silloin oli hankea kattoon asti, toukokuussa!','Tämä nyt ole pakkanen eikä mikään.']],['Sähkön hinta',['Arvaa mitä pörssisähkö maksoi aamuyöllä!','Valot pois, nyt on pörssisähkö kallista!']],['Syö lisää',['Vielä yksi torttu, ei se mihinkään näy!','Näitä jää muuten yli, ota nyt.']],['Omat vaivat',['Polvi naksuu taas. Kuuletko? Naks.','Lääkäri sanoi, ettei ole ennen nähnyt.']],['Sama vanha tarina',['Olenko kertonut siitä hauesta?','Se oli vuonna 78, kun Lada hyytyi...']],['Koulu',['Mikäs se matikan numero oli?','Vieläkö siellä opetetaan ruotsia?']],['Nukahtaminen',['Khrrr... en minä nuku, lepuutan silmiä.','Suljen silmät vain hetkeksi. Khrrr.']],['Isävitsi',['Miksi lumiukko ei koskaan suutu? Se on niin cool!','Mikä on joulupukin lempikirjain? Hoo! Hoo! Hoo!']],['Hajamielisyys',['Missä minun lasini ovat? Ai, päässä.','Laitoinko kinkun uuniin? Vai otinko sen pois?']],['Tiskikone',['Onko joku laittanut tiskikoneen päälle?','Tiskikone päälle! Taas!']],['Riittääkö ruoka',['Riittääkö kinkku varmasti joulupäiväksi?','Porkkanalaatikkoa jäi taas ihan liikaa.']],['Vauva tulossa',['Joko se vauva potkii, Riia?','Kummin päin se nyt on, tyttö vai poika?']],['Pakasteet',['Kuka muistaa viedä pakasteet sulamaan?','Leipää on taas liikaa. Pakkaseen!']]];
+ const DE=['Aurajuustosinappia, pliis!','Ojentaisitko kerman?','Onpas kaunis pöytäliina.','Missä teillä on vessa?','Tuoksuuko täällä joku palavan?','Hyvää tämä glögi.'];
+ const card=shuf(Q).slice(0,9),on=Array(9).fill(false),used=Array(9).fill(false),talk0=shuf([...card.map((q,i)=>({i,s:pick(q[1])})),...shuf(DE).slice(0,4).map(s=>({i:-1,s}))]);
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],SP=['mummo','pappa','iso','seta'],XS=[26,58,122,154];let cur=null,prev=null,sp=0,warn=0,lines=0,flash=0,study=0,tl=0,tm=1,done=null,left=0;const end=()=>{const d=done;done=null;d?.()};
+ go({draw(){room({tx:90,win:0});win(8,24,30,34);win(142,24,30,34);SP.forEach((s,i)=>FAM[s](XS[i],150,{bob:1,m:cur&&sp===i?'o':'s',shut:i===1&&T%5>3.6}));me(90,152,{bob:1});B(10,150,160,8,'#fff');B(10,158,160,14,'#e8dcc0');B(20,172,6,26,'#6a3f24');B(154,172,6,26,'#6a3f24');for(let i=0;i<5;i++){B(24+i*32,146,8,5,i%2?'#c8323a':'#fff');B(32+i*32,147,2,2,'#fff')}B(80,143,20,3,'#8a4a2a');B(82,139,16,4,'#d9a24a');
+  if(cur){bubble(cur.s,XS[sp],116,170,11);B(30,182,120,4,'#0004');B(30,182,120*clamp(tl/tm,0,1),4,'#ffcf5a')}
+  if(study>0){B(14,52,152,50,'#142247ee');text('Tutustu lappuun',90,69,13,'#ffcf5a');text('Keskustelu alkaa: '+Math.ceil(study)+' s',90,83,10);text('Valmis? Napauta tästä',90,96,9,'#cfd8f0')}
+  if(warn>T&&!(flash>T))text('Ei ollut lapussa se!',90,24,11,'#ffb0a0');if(flash>T)text('BINGO!',90,34,26,T*8%2<1?'#ffcf5a':'#fff')},
+ step(dt){if(study>0){study-=dt;if(study<=0)end()}else if(tl>0){tl-=dt;if(tl<=0)end()}},down(){if(study>0){study=0;end()}},key(k){if(k===' '&&study>0){study=0;end()}},T:()=>({cur,study,skip(){tl=.01}})});
+ hide(64,143);
+ await ask('Kahvipöytä','Sukulaisbingo! Kun joku sanoo jotain, mikä sopii lappusi ruutuun, napauta ruutua. Varo: osa puheista ei ole lapussa. Saat ensin hetken katsoa lappua.',['Lappu esiin']);
+ panel('','');$('btns').className='bingo';const bs=card.map((q,i)=>btn(q[0],b=>{if(on[i])return;if(study>0)return;if((cur&&cur.i===i)||(prev&&prev.i===i)){on[i]=true;if(cur&&cur.i===i)tl=Math.min(tl,.9);b.classList.add('on');sfx('good');rau(1);const n=L.filter(l=>l.every(k=>on[k])).length;if(n>lines){lines=n;flash=T+1.5;jingle();rau(3)}}else{warn=T+1.6;rau(-1);b.classList.add('err');setTimeout(()=>b.classList.remove('err'),400)}},'','pointerdown'));
+ study=15;await new Promise(q=>done=q);
+ const talk=[...talk0],redo=new Set();for(let k=0;k<talk.length;k++){const t=talk[k];if(t.i>=0&&on[t.i])continue;let n;do n=Math.random()*4|0;while(n===sp);sp=t.s.includes('Khrr')?1:n;cur=t;sfx('tap');tm=tl=t.i<0?4.5:7;await new Promise(q=>done=q);prev=cur;cur=null;await wait(.35);
+  if(t.i>=0&&!on[t.i]&&!redo.has(t.i)&&redo.size<4){redo.add(t.i);talk.push({i:t.i,s:card[t.i][1].find(x=>x!==t.s)})}}
+ R.bingo=lines;const n=addStars(lines>=5?3:lines>=2?2:1);
+ await ask('Ukki',lines?`Mitä, bingo? Minäkin haluan pelata! Olenko muuten kertonut siitä hauesta?`:'Mikä lappu sinulla siinä on? No, ei se mitään. Olenko kertonut siitä hauesta?')}
+
+// ---------- 3 lumiukko ----------
+async function piha(){
+ const sm={off:[0,0,0],tyyppi:0},r=[17,13,9];let n=0,st='idle',bx=90,by=30,vy=0,res,tot=0,ph=0,msg='',mt=0,splat=null;
+ const X=90,Y=178,tops=[Y-17,Y-34-13*.62-6.5+2,0];
+ const base=()=>{let cy=Y,px=X;for(let i=0;i<n;i++){cy-=i?r[i]+r[i-1]*.62:r[i];px+=sm.off[i]}return[px,cy]};
+ const target=()=>n?base()[1]-r[n]-r[n-1]*.62+0:Y-r[0];
+ const rel=()=>{if(st==='swing'){st='fall';vy=20}};
+ go({draw(){sky(120);for(let i=0;i<8;i++)fir(i*26,122+(i%2)*4,22+(i%3)*4,'#22406a','#8fa5cc');B(0,118,W,82,'#dfe9f8');house(-24,150,62,40,'#a63a32');fir(166,150,34);B(0,150,W,50,'#eef4fd');B(0,174,W,26,'#f8fbff');
+  FAM.isa(36,184,{bob:1,hat:'#2f6b4a',m:'s'});FAM.sisko(140,186,{bob:4,hat:'#e0454f'});FAM.veli(156,190,{bob:5,hat:'#3a5bb0'});me(56,188,{bob:1,up:st==='swing'});
+  if(st==='deco')snowman(X,Y,sm);else{let cy=Y,px=X;for(let i=0;i<n;i++){cy-=i?r[i]+r[i-1]*.62:r[i];px+=sm.off[i];ball(px,cy,r[i])}}
+  if(st==='swing'||st==='fall'){if(st==='swing'){B(bx,0,1,by-r[n],'#ffffff55')}ball(bx,by,r[n])}
+  if(splat){splat.forEach(p=>B(p[0],p[1],3,3,'#fff'))}snow();if(mt>T)bubble(msg,40,150,120)},
+ step(dt){if(st==='swing'){ph+=dt*[1.7,2.2,2.8][n];bx=X+Math.sin(ph)*62;by=34}if(st==='fall'){vy+=420*dt;by+=vy*dt;const t=target();if(by>=t){by=t;const px=n?base()[0]:X,d=bx-px;sfx('thud');if(Math.abs(d)>(n?r[n-1]*.85:26)){st='idle';rau(-3);msg=pick(['Pikkuveljen suuhun!','Se oli taidetta.','Selkä, selkä!','Koira ei tehnyt sitä.']);mt=T+2;splat=[...Array(14)].map(()=>[bx+rnd(-5,5),t,rnd(-40,40),rnd(-60,0)]);wait(.7).then(()=>{splat=null;st='swing'})}else{sm.off[n]=n?d:0;tot+=n?Math.abs(d):0;n++;st='idle';msg=Math.abs(d)<3?'Täydellinen!':'Kestää varmaan.';mt=T+1.5;if(n===3)wait(.6).then(res);else wait(.45).then(()=>st='swing')}}}
+  if(splat)for(const p of splat){p[3]+=200*dt;p[0]+=p[2]*dt;p[1]+=p[3]*dt}},
+ down:rel,key(k){if(k===' '||k==='ArrowDown')rel()},T:()=>({st,bx,px:n?base()[0]:X})});
+ hide(28,151);
+ sm.tyyppi=await ask('Ukki',`Raitista ilmaa, ${P.nimi}! Mitä tehdään?`,['Lumiukko','Lumi-Ukki',PETS[P.pet].lumi]);
+ panel('Ukki','Napauta, kun pallo on oikeassa kohdassa. Pudota kolme palloa päällekkäin.');btn('Pudota!',rel,'full','pointerdown');
+ st='swing';await new Promise(q=>res=q);st='deco';
+ sm.hattu=await ask('Hertta','Mitä sille laitetaan päähän?',['Tonttulakki','Ämpäri','Äidin kattila']);sfx('good');
+ const NE=['Porkkana','Banaani','Punainen pallo'];sm.nena=await ask('Akusti','Entä nenä?',NE);sfx('good');
+ {const v=[0,1,2].filter(i=>i!==sm.nena),e=sm.nena;await wait(.8);sm.nena=null;sfx('rip');rau(-1);sm.nena=v[await ask('Akusti',['Rouskis. Se oli hyvä nenä. Tarvitaan uusi.','Nam. Oli muuten kypsä banaani. Tarvitaan uusi.','Pallo meni taskuun. Se on nyt minun. Tarvitaan uusi.'][e],v.map(i=>NE[i]))];sfx('good')}
+ sm.kasi=await ask('Ukki','Viimeinen silaus?',['Risukädet','Lumilapio','Jouluvalot']);sfx('good');
+ R.sm=sm;const s=addStars(tot<9?3:tot<18?2:1);
+ await ask('Ukki',sm.tyyppi===1?'Hetkinen. Tuo näyttää ihan minulta. Onko minun mahani tuollainen?':sm.hattu===2?'Hieno! Mummi etsii muuten kattilaa. Ja lasejaan. Me emme tiedä mitään.':s===3?'Suora kuin vatupassilla tehty. Olen ylpeä.':'Vähän vino, mutta niin on meidän terassikin.')}
+
+// ---------- lumisota ----------
+async function sota(){
+ const SX=[26,58,90,122,154],SY=[128,122,128,122,128];let run=false,left=30,nx=.5,hits=0,sl=Array(5).fill(null),balls=[],spl=[],res,say='',stt=0,sx=90;
+ const thr=i=>{if(!run)return;sx=SX[i];balls.push({x0:90,y0:176,x1:SX[i],y1:SY[i]-14,t:0,i});sfx('tap')};
+ go({draw(){sky(110);for(let i=0;i<8;i++)fir(i*26,112+(i%2)*4,22+(i%3)*4,'#22406a','#8fa5cc');B(0,108,W,92,'#dfe9f8');
+  sl.forEach((q,i)=>{if(!q)return;const u=clamp(q.t*7,0,1)*(q.hit?1-clamp(q.hit*5,0,1):1),y=SY[i]+22-u*22;if(q.m){FAM.mummo(SX[i],y,{m:'s'});B(SX[i]-14,y-22,5,5,'#c8323a')}else{per(SX[i],y,{hair:['#3b2a22','#c0502a','#e0b050','#2a1d18','#8a4a26'][i],hat:['#8a4aa8','#2f8a5a','#e07a2a','#3a5bb0','#c8323a'][i],c:'#4a5a8c',m:q.hit?'f':'s',up:q.t>q.l*.55});if(q.t>q.l*.55&&!q.hit)ball(SX[i]+8,y-30,4);if(u>.6)text(q.n,SX[i],y-33,6,'#fff4dc')}if(q.hit)for(let k=0;k<7;k++)B(SX[i]+Math.cos(k)*q.hit*50,y-16+Math.sin(k)*q.hit*50,3,3,'#fff')});
+  for(let r=0;r<3;r++)for(let i=-1;i<13;i++){const x=i*16+(r%2)*8,y=126+r*9;B(x,y,15,8,'#f4f8ff');B(x,y+7,15,2,'#b9cbe6')}B(0,153,W,47,'#f8fbff');
+  me(90,194,{bob:3,up:balls.length>0});FAM.sisko(66,196,{bob:5,hat:'#e0454f'});FAM.veli(114,196,{bob:6,hat:'#3a5bb0'});
+  balls.forEach(b=>ball(b.x0+(b.x1-b.x0)*b.t,b.y0+(b.y1-b.y0)*b.t-Math.sin(b.t*Math.PI)*18,4));snow();
+  spl.forEach(q=>{const a=Math.max(0,q.a);g.globalAlpha=Math.min(1,a);disc(q.x,q.y,15,'#eef4fd');for(let k=0;k<8;k++)disc(q.x+Math.cos(k*.8+q.x)*17,q.y+Math.sin(k*.8+q.x)*17,4,'#eef4fd');B(q.x-2,q.y+12,4,(1.6-a)*24,'#dfe9f8');g.globalAlpha=1});
+  text('Osumat '+hits,30,18,9);text(Math.ceil(left)+' s',160,20,12,'#ffcf5a');if(stt>T)bubble(say,90,98,150)},
+ step(dt){spl=spl.filter(q=>(q.a-=dt)>0);balls=balls.filter(b=>{b.t+=dt*7;if(b.t<1)return true;const q=sl[b.i];if(q&&!q.hit&&q.t>.05){q.hit=.01;if(q.m){rau(-6);say=pick(['Minä vain toin kaakaota! Kenelle tämä olikaan?','Nyt loppui kaakao siihen. Ja missä lasini ovat?']);stt=T+2}else{hits++;sfx('thud');if(hits%8===0){rau(2);say=q.n+': '+pick(['Hei, epäreilua!','Niskaan! Se meni niskaan!','Aselepo! Eikun ei!']);stt=T+1.4}}}return false});
+  sl.forEach((q,i)=>{if(!q)return;q.t+=dt;if(q.hit){q.hit+=dt;if(q.hit>.35)sl[i]=null}else if(q.t>q.l){if(!q.m&&run){spl.push({x:rnd(30,150),y:rnd(40,110),a:1.6});sfx('thud');rau(-1)}sl[i]=null}});
+  if(!run)return;left-=dt;nx-=dt;if(nx<0){nx=.5+left*.014;const f=[0,1,2,3,4].filter(i=>!sl[i]);if(f.length)sl[pick(f)]={t:0,l:1.25+left*.018,m:Math.random()<.17,n:pick(SERK.filter(n=>n!==P.nimi))}}if(left<=0){run=false;res()}},
+ down(x,y){let b=0;SX.forEach((q,i)=>{if(Math.abs(q-x)<Math.abs(SX[b]-x))b=i});thr(b)},key(k){if(k>='1'&&k<='5')thr(k-1)},T:()=>{const i=sl.findIndex(q=>q&&!q.m&&!q.hit&&q.t>.1);if(i>=0&&!balls.length)thr(i)}});
+ hide(172,125);
+ await ask('Serkut','Hyökkäys! Ette kai luulleet, että pääsette rauhassa laulamaan?',['Lumisota!']);
+ panel('Hertta','Napauta serkkuja, ennen kuin he ehtivät heittää. Mummiin ei saa osua, hän tuo kaakaota.');run=true;await new Promise(r=>res=r);
+ R.osumat=hits;const n=addStars(hits>=20?3:hits>=11?2:1);await ask('Serkut',n===3?'Me antaudutaan! Lunta on housuissakin.':n===2?'Tasapeli. Kaakaolle?':'Me voitettiin! Kaakaot meille!')}
+
+// ---------- sulake ----------
+async function sulake(){
+ go({dim:'00',draw(){B(0,0,W,H,'#05060f');for(let i=0;i<9;i++)if((T*1.3+i*.7)%3>.25){const x=22+(i%5)*33+(i>4?16:0),y=100+(i/5|0)*26+(i%2)*7;B(x,y,3,3,'#fff');B(x+7,y,3,3,'#fff');B(x+1,y+1,1,2,'#222');B(x+8,y+1,1,2,'#222')}}});
+ sfx('crack');sfx('thud');bgOn=false;await ask('','NAPS. Joulurauha on nollassa, ja nyt meni sulakekin. On aivan pimeää.',['Kuka astui varpaille?']);
+ await ask('Lari-eno','Älkää liikkuko. Olen odottanut tätä hetkeä koko elämäni. Minulla on autossa kymmenen otsalamppua. Ne olivat tarjouksessa.',['Otsalamput päähän']);
+ dark=true;nolla=false;bgOn=true;rau(40);jingle();room();FAM.seta(90,180);await ask('Isomummi','No mutta, tämähän on tunnelmallista. Niin kuin ennen vanhaan. Jatketaan!')}
+
+// ---------- mikrofoni ----------
+const mic={st:null,an:null,buf:null,m:null,async on(){try{audio();this.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});const s=ac.createMediaStreamSource(this.st);this.an=ac.createAnalyser();this.an.fftSize=2048;this.buf=new Float32Array(2048);s.connect(this.an);return true}catch(e){return false}},off(){this.st?.getTracks().forEach(t=>t.stop());this.st=this.an=null},
+ pitch(){const b=this.buf,N=1024;this.an.getFloatTimeDomainData(b);let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];this.lv=Math.max(Math.sqrt(e/N),(this.lv||0)*.9);if(e/N<.000012)return null;const sr=ac.sampleRate,a=Math.floor(sr/900),z=Math.min(1000,Math.floor(sr/80)),c=[];let best=0;for(let l=a;l<=z;l++){let s=0,q=0;for(let i=0;i<N;i+=2){s+=b[i]*b[i+l];q+=b[i+l]*b[i+l]}c[l]=s/Math.sqrt(q*e/2+1e-9);if(c[l]>best)best=c[l]}if(best<.55)return null;for(let l=a+1;l<z;l++)if(c[l]>best*.92&&c[l]>=c[l-1]&&c[l]>=c[l+1])return 69+12*Math.log2(sr/l/440);return null}};
+
+// ---------- 4 laulukierros ----------
+const N=(s,b)=>({b,n:s.trim().split(/\s+/).map(q=>{const[m,d,...t]=q.split(':');return{m:+m,d:+d,t:t.join(':').replace('_','')}})});
+const SONGS=[
+ {nimi:'Joulupuu on rakennettu',...N('63:1:Jou 63:1:lu 62:1:puu 60:1:on 67:1:ra 67:1:ken 65:1:net 63:1:tu 72:1:jou 72:1:lu 70:1:on 68:.5:jo 67:.5:_ 65:1:o 65:1:vel 67:2:la 72:1:Na 72:1:mu 70:1:si 68:1:a 67:1:ri 67:1:pus 68:1:tet 65:1:tu 63:1:om 63:1:pi 62:1:kuu 62:1:sen 60:1:ok 60:1:sil 60:2:la',126)},
+ {nimi:'Kulkuset',...N('64:1:Ki 64:1:lin 64:2:kal! 64:1:Ki 64:1:lin 64:2:kal! 64:1:Ki 67:1:li 60:1.5:ka 62:.5:li 64:4:kal! 65:1:Re 65:1:ki 65:1.5:kul 65:.5:kee 65:1:ja 64:1:mum 64:1:mo 64:.5:kyy 64:.5:dis 67:1:sä 67:1:lau 65:1:laa 62:1:mu 60:4:kaan!',150)},
+ {nimi:'Jouluyö, juhlayö',...N('67:1.5:Jou 69:.5:_ 67:1:lu 64:3:yö 67:1.5:juh 69:.5:_ 67:1:la 64:3:yö 74:2:Päät 74:1:ty 71:3:nyt 72:2:kaik\' 72:1:on 67:3:työ 69:2:laa 69:1:la 72:1.5:laa 71:.5:_ 69:1:la 67:1.5:laa 69:.5:_ 67:1:la 64:3:laa',125)},
+ {nimi:'Oi kuusipuu',...N('60:.5:Oi 65:.75:kuu 65:.25:si 65:1.5:puu 67:.5:oi 69:.75:kuu 69:.25:si 69:1.5:puu 69:.5:neu 67:.5:la 69:.5:set 70:1:on 64:1:mat 67:1:tol 65:1.5:la 72:.5:Ne 72:.5:löy 69:.5:tyy 74:1.5:vie 72:.5:lä 72:.5:ke 70:.5:säl 70:1.5:lä 70:.5:ja 70:.5:pis 67:.5:te 72:1.5:lee 70:.5:mun 70:.5:var 69:.5:pai 69:1.5:ta',84)}];
+const NSONG={nimi:'Nuutin laulu',...N('72:1.5:Nuut 70:.5:ti 69:1:tu 67:1:lee 65:1:kin 67:1:kut 69:1:pii 65:1:loon 67:.5:fa 69:.5:la 70:.5:la 67:.5:la 69:1.5:laa 67:.5:la 65:1:la 64:1:la 65:2:laa 72:1.5:tort 70:.5:tu 69:1:kou 67:1:raan 65:1:o 67:1:vi 69:1:kiin 65:1:ni 67:.5:fa 69:.5:la 70:.5:la 67:.5:la 69:1.5:laa 67:.5:la 65:1:la 64:1:la 65:2:laa',135)};
+const NUUTTI={n:'Nuuttipukki',c:'#5a4636',o:{},nuutti:1,alku:'KOP KOP! Ai, te tulittekin minun ovelleni. Yleensä se menee toisin päin. Tiedän, Nuutinpäivä on vasta 13.1. Olin innoissani. Lauletaan minun lauluni!',
+ hy:['Sarvetkin värisee!','Turkkini nousi pystyyn. Oikein päin!','Kyynel jäi tuohen alle.'],ok:['Hyvä poljento! Tömistäkää!','Näin sitä laulettiin riihessäkin.','Kelpaa tortun edestä.'],hu:['Nyt säikähdin minäkin.','Pukki määkyy paremmin.','Naamari halkesi.'],loppu:['Olette kunniapukkeja! Tulen teille 13.1. syömään tähteet.','Tulen teille 13.1. Jättäkää laatikkoa.','Tulen silti 13.1. Laulan sitten itse.']};
+const NAAP=[
+ {n:'Kanttori Kaisu',c:'#6a4a9a',o:{hair:'#4a4a52',bun:1,gl:1,c:'#2c3050'},alku:'Laulua? Olin kanttorina 41 vuotta. Antakaa mennä. Minä en arvostele.',
+  hy:['Puhdasta! Pyyhin kyyneleen.','Tuo oli oikeasti sävelessä!','Kuoroon, heti!'],ok:['Tuo oli... rohkea tulkinta.','Melkein. Se on se tärkein sana.','Sävel oli tuossa vieressä.'],hu:['Urutkin menivät epävireeseen.','Laulatteko te takaperin?','Voi Sibelius sentään.'],loppu:['Tilaan teidät jouluksi 2027. Ja pääsiäiseksi.','Potentiaalia. Aivan pohjalla, mutta silti.','Annan tortun, jos lupaatte lopettaa.']},
+ {n:'Kalsari-Reijo',c:'#3f7a5a',o:{hair:'#6b4a30',bald:1,c:'#e8e4d8',tall:1},alku:'Häh? Kuka? Saunassa olin. No laulakaa, mutta äkkiä, varpaat jäätyy.',
+  hy:['Hei, tähänhän voi tanssia!','Nyt meni kylmät väreet. Tai pakkanen.','Parempi kuin radiossa!'],ok:['Onko tämä se uusi versio?','Ihan jees. Varpaita ei enää tunnu.','Tuon kohdan tunnistin!'],hu:['Onko palohälytin rikki?','Naapurin kissa vastasi.','Jäi varmaan ovi kiinni jonkun väliin?'],loppu:['Loistavaa! Tulkaa saunaan. Tai siis, ei. Kiitos!','Noh, tunnelma ratkaisee.','Minä maksan, jos menette Virtasille.']},
+ {n:'Elsa-mummo ja Murre',c:'#b5762f',o:{hair:'#f0f0f4',bun:1,gl:1,c:'#c06a8a'},dog:1,alku:'Voi kun ihanaa! Murrekin tykkää musiikista. Se laulaa mukana.',
+  hy:['Nyyh, niin kaunista!','Ihan kuin enkelit!','Murrekin hiljeni kuuntelemaan!'],ok:['Nyyh, niin kaunista!','Murre etsii toista ääntä.','Söpöä!'],hu:['Nyyh, niin kaunista! (Kuulolaite on rikki.)','Murre, hiljaa! Ai, se olittekin te.','Auuuu, sanoi Murre.'],loppu:['Tässä sukat jokaiselle. Kaksi paria!','Tässä sukat jokaiselle. Olitte ihania!','Tässä sukat jokaiselle. Murre suosittelee korvatulppia.']}];
+// Laulaja saa valita oman sävellajinsa: etsitään yleisin ero laulun ja nuottien välillä (mod 12)
+const circ=d=>{d=((d%12)+12)%12;return d>6?d-12:d};
+function savellaji(v,old){if(v.length<8)return old;const c=k=>v.reduce((n,q)=>n+(Math.abs(circ(q.d-k))<1),0);let bk=old,bn=c(old)*1.2;for(let k=0;k<12;k+=.5){const n=c(k);if(n>bn){bn=n;bk=k}}let m=0,n=0;for(const q of v){const e=circ(q.d-bk);if(Math.abs(e)<1){m+=e;n++}}return n?bk+m/n*.5:bk}
+async function laulu(){
+ let cur=NAAP[0],song=null,t0=0,run=false,pit=67,snap=false,hit=0,all=0,wh=0,wa=0,cm='',ct=0,mood=0,res,rec=[],key=0,votes=[],lastHit=-9,osc,vg,ni=0,fall=null,cracks=0,howl=0,voice=true,shake=0,parts=[];
+ const LY=122,LH=74,PX=()=>song.b/60*27,HX=44;let lo=58,hi=76;const py=m=>LY+LH-6-(m-lo)/(hi-lo)*(LH-20);
+ const setY=y=>{pit=clamp(lo+(LY+LH-6-y)/(LH-20)*(hi-lo),lo-1,hi+1)};
+ go({gh:LY,draw(){g.save();if(shake>T)g.translate(Math.round(rnd(-1,1)),0);sky(110);fir(10,108,28);fir(172,106,30);B(0,96,W,30,'#eef4fd');
+  const i=NAAP.indexOf(cur);B(34,30,112,76,cur.c);for(let y=36;y<106;y+=6)B(34,y,112,1,'#0002');for(let k=0;k<16;k++)B(24+k*2,29-k,132-k*4,1,k<5&&!fall?'#cfdcf0':k<5?'#4a3a3a':'#f4f8ff');
+  B(44,50,24,22,'#fff');B(46,52,20,18,'#ffcf5a');B(55,52,2,18,'#fff');B(46,60,20,2,'#fff');for(let k=0;k<cracks;k++){B(48+k*5,53+k*2,1,7,'#5a4a3a');B(49+k*5,57+k*2,3,1,'#5a4a3a')}
+  B(80,48,30,58,'#fff');B(83,51,24,55,'#ffe0a0');disc(127,60,7,'#2f6b4a');disc(127,60,3,cur.c);B(125,66,4,3,'#c8323a');
+  if(cur.nuutti)nuutti(95,105,{bob:mood>0?8:2,m:ct>T?'o':'',keppi:0});else per(95,105,{...cur.o,bob:mood>0?8:1,m:mood>0?'s':mood<0?'f':ct>T?'o':'s',shut:cur.dog&&mood>=0&&T%2>1});if(i===1){B(90,99,4,6,'#e8e4d8');B(96,99,4,6,'#e8e4d8')}if(fall&&T-fall<3){disc(95,80,7,'#fff');B(88,80,14,4,'#fff')}
+  if(cur.dog)pet(118,107+(howl>T?-1:0),1);if(howl>T)text('Auuu!',132,92,8);
+  me(22,121,{m:run&&(voice)?'o':'s',bob:3});FAM.sisko(40,120,{m:run?'o':'s',bob:4,hat:'#e0454f'});FAM.veli(152,120,{m:run?'o':'s',bob:5,hat:'#3a5bb0'});
+  if(fall&&T-fall<.5)B(80,30+(T-fall)*120,30,10,'#fff');snow(120);
+  B(0,LY,W,H-LY,'#1a2450');for(let m=lo;m<=hi;m+=2)B(0,py(m),W,1,'#2a3870');
+  if(song){const t=(ac&&run?ac.currentTime:t0-3)-t0;let b=0;song.n.forEach(q=>{const x=HX+(b*60/song.b-t)*PX(),w=q.d*60/song.b*PX()-2;b+=q.d;if(x>W||x+w<0)return;const y=py(q.m),a=x<=HX&&x+w>HX;B(x,y-3,w,6,q.h>.5?'#5fc27a':a?'#ffcf5a':x+w<HX?'#8a4a55':'#8fa5dc');B(x,y-3,w,1,'#fff6');if(q.t)text(q.t,x+w/2,LY+LH+1,7,a?'#ffcf5a':'#dfe6ff')});
+   B(HX,LY,1,LH-8,'#fff6');const y=py(pit);if(voice||!P.mic){disc(HX,y,5,snap?'#5fc27a':'#e0454f');B(HX-2,y-2,1,2,'#fff');B(HX+1,y-2,1,2,'#fff');B(HX-1,y+1,2,2,'#401018')}
+   if(mic.an&&run){B(4,LY+4,34,5,'#0008');B(4,LY+4,34*Math.min(1,(mic.lv||0)*9),5,voice?'#5fc27a':'#e0454f');text('MIKKI',21,LY+18,7,'#dfe6ff')}
+   if(run&&t<0)text(Math.ceil(-t)+'',90,LY+44,26,'#ffcf5a')}
+  for(const p of parts)B(p[0],p[1],2,2,p[4]);g.restore();if(ct>T)bubble(cm,95,76,140)},
+ step(dt){parts=parts.filter(p=>(p[3]+=90*dt,p[0]+=p[2]*dt,p[1]+=p[3]*dt,p[1]<H));if(!run)return;if(keys.ArrowUp)pit=clamp(pit+dt*16,lo-1,hi+1);if(keys.ArrowDown)pit=clamp(pit-dt*16,lo-1,hi+1);
+  const t=ac.currentTime-t0,s=60/song.b;let b=0,a=null,nx=null;for(const q of song.n){if(t>=b*s&&t<(b+q.d)*s-.03)a=q;if(!nx&&t<(b+q.d)*s)nx=q;b+=q.d}
+  let mh=false;if(mic.an){const p=mic.pitch();voice=p!=null;if(p!=null){let q0=0,near=null,late=null;for(const q of song.n){const st=q0*s,en=(q0+q.d)*s;q0+=q.d;if(st<=t-.14&&en>t-.14)late=q;if(st<t+.06&&en>t-.36){q.near=T}}
+    if(late){votes.push({t,d:p-late.m});votes=votes.filter(v=>v.t>t-9);key=savellaji(votes,key)}
+    for(const q of song.n)if(q.near===T){const e=Math.abs(circ(p-key-q.m));if(e<1.25&&(!near||e<near.e))near={q,e}}
+    if(near){mh=true;lastHit=T;near.q.got=(near.q.got||0)+dt}
+    const ref=near?near.q:late||nx;if(ref){const f=ref.m+circ(p-key-ref.m);pit+=(f-pit)*Math.min(1,dt*22)}}}
+  while(ni<song.n.length){let q=0;for(let i=0;i<ni;i++)q+=song.n[i].d;if(q*s>t+.15)break;const m=song.n[ni++],w=t0+q*s;if(mic.an){tone(103,Math.max(w,ac.currentTime),.02,.02,'sine');continue}tone(m.m,Math.max(w,ac.currentTime),m.d*s*.8,.022,'triangle');if(m.d>=1)tone(m.m-24+(m.m%12===4||m.m%12===9?-4:0),Math.max(w,ac.currentTime),.2,.05,'triangle')}
+  snap=!!a&&(mic.an?T-lastHit<.22:Math.abs(pit-a.m)<1.15);
+  rec.push([t,snap?a.m:pit,a&&voice?1:0,a&&!snap?1:0]);
+  if(osc){osc.frequency.setTargetAtTime(hz((snap?a.m:pit)+Math.sin(T*34)*.18),ac.currentTime,.015);vg.gain.setTargetAtTime(a?.07:0,ac.currentTime,.02)}
+  if(mic.an)for(const q of song.n)q.h=Math.min(1,(q.got||0)/(q.d*s*.45));
+  if(a){all+=dt;wa+=dt;a.h=(a.h||0);if(snap){hit+=dt;wh+=dt;if(!mic.an)a.h+=dt/(a.d*s)/.9;if(Math.random()<.25)parts.push([HX,py(pit),rnd(-20,30),rnd(-40,-10),pick(['#ffcf5a','#5fc27a','#fff'])])}}
+  if(wa>2.6){const q=wh/wa;wh=wa=0;mood=q>.7?1:q>.4?0:-1;cm=pick(mood>0?cur.hy:mood<0?cur.hu:cur.ok);ct=T+2.4;if(mood<0){rau(-2);shake=T+.4;if(cur.dog){howl=T+1.2;if(!mic.an)sfx('howl')}else if(cur===NAAP[1]&&!fall){fall=T;sfx('thud')}else if(cracks<4){cracks++;sfx('crack')}}else if(mood>0)rau(1)}
+  if(t>b*s+.4){run=false;res()}},
+ down:(x,y)=>{if(!mic.an)setY(y)},move:(x,y)=>{if(!mic.an&&run)setY(y)},info:()=>run&&song&&ac?{t:ac.currentTime-t0,song,key}:null,T:()=>{if(!run||!song)return;const t=ac.currentTime-t0;let b=0;for(const q of song.n){b+=q.d;if(t<b*60/song.b)return pit=q.m}},quit(){try{osc?.stop()}catch(e){}osc=null}});
+ hide(140,106);bgOn=false;
+ if(P.mic&&!(await mic.on()))P.mic=false;
+ const uusinta=()=>{if(!ac)return;let b=0,bs=-1;for(let i=0;i<rec.length;i+=8){let m=0;for(let j=i;j<rec.length&&rec[j][0]<rec[i][0]+4.5;j++)m+=rec[j][3];if(m>bs&&rec[i][0]>=0){bs=m;b=i}}
+  const o=ac.createOscillator(),q=ac.createBiquadFilter(),v=ac.createGain(),t=ac.currentTime+.1,z=rec[b]?.[0]||0;o.type='sawtooth';q.type='bandpass';q.frequency.value=1100;q.Q.value=1.5;v.gain.value=0;for(let i=b;i<rec.length&&rec[i][0]<z+4.5;i+=2){o.frequency.setTargetAtTime(hz(rec[i][1]),t+rec[i][0]-z,.012);v.gain.setTargetAtTime(rec[i][2]?.16:0,t+rec[i][0]-z,.015)}v.gain.setTargetAtTime(0,t+4.5,.02);o.connect(q).connect(v).connect(master);o.start(t);o.stop(t+4.8)};
+ let tot=0,left=[...SONGS];R.laulut=[];const ovet=[...NAAP];await ask('Lenni ja Niilo','Otetaan naapurien joululeivät mukaan! Ensin laulu, sitten leipä. Leipä pehmentää.',['Mennään']);
+ for(const nb of ovet){cur=nb;if(nb.nuutti)left=[NSONG];song=null;mood=0;ct=0;fall=null;cracks=0;
+  const k=left.length>1?await ask(nb.n,nb.alku+' Mitä lauletaan?',left.map(s=>s.nimi)):(await ask(nb.n,nb.alku,[left[0].nimi]),0);
+  song=left.splice(k,1)[0];song.n.forEach(q=>q.h=q.got=0);votes=[];key=0;lastHit=-9;const ms=song.n.map(q=>q.m);lo=Math.min(...ms)-3;hi=Math.max(...ms)+3;pit=song.n[0].m-3;
+  audio();if(!ac){tot+=2;continue}rec=[];hit=all=wh=wa=0;ni=0;
+  if(mic.an){let mg=null;const stop=()=>{try{mg?.disconnect()}catch(e){}mg=null};for(;;){const v=await ask(nb.n,'Laula ääneen ihan omalta korkeudeltasi, peli mukautuu. Pidä puhelin lähellä. Haluatko kuulla melodian ensin?',['Kuuntele melodia','Lauletaan']);stop();if(v)break;
+    mg=ac.createGain();mg.connect(master);let w=ac.currentTime+.1;for(const m of song.n){const o=ac.createOscillator(),e=ac.createGain(),d=m.d*60/song.b;o.type='triangle';o.frequency.value=hz(m.m);e.gain.setValueAtTime(.14,w);e.gain.setTargetAtTime(0,w+d*.75,.03);o.connect(e).connect(mg);o.start(w);o.stop(w+d+.15);w+=d}}}
+  panel(nb.n,P.mic?'Laula nyt! Mikki on päällä vain laulukierroksen ajan. Jos palkki MIKKI ei liiku, mikrofoni ei kuule sinua.':'Liu\'uta sormea tai hiirtä ylös ja alas nuottialueella (tai nuolet ↑ ↓) ja pidä laulava pää nuottien päällä.');
+  if(!P.mic){osc=ac.createOscillator();osc.type='triangle';vg=ac.createGain();vg.gain.value=0;osc.connect(vg).connect(master);osc.start()}
+  await Promise.race([ac.resume(),wait(1)]);t0=ac.currentTime+3;if(mic.an)for(const k of[0,1])tone(song.n[0].m,t0-3+k,.5,.12,'triangle');run=true;await new Promise(r=>res=r);if(osc){osc.stop();osc=null}
+  const q=mic.an?song.n.reduce((n,k)=>n+k.d*k.h,0)/song.n.reduce((n,k)=>n+k.d,0):hit/all,s=q>.72?3:q>.45?2:1;tot+=s;R.laulut.push([nb.n,Math.round(q*100)]);ct=0;mood=s-2;sfx(s>1?'nam':'thud');
+  let u=`${nb.loppu[3-s]} (Sävelessä ${Math.round(q*100)} %)`;while(await ask(nb.n,u,['Kuuntele uusinta','Jatketaan'])===0){uusinta();u=nb.nuutti?'Kaiverrin sen tuoheen. Näin se meni.':'Otin tämän puhelimella talteen. Laitan sukuryhmään.'}
+  if(nb===NAAP[2]&&ovet.length<4){if(nT()>=3){ovet.push(NUUTTI);R.nuutti=1;await ask('Hertta','Tontut viittoilevat metsään päin. Siellä on vielä yksi ovi!')}else await ask('Hertta','Metsässä oli vielä yksi mökki, mutta ovi ei auennut. Pitäisi löytää enemmän piilotonttuja.')}}
+ mic.off();bgOn=true;R.laulu=Math.round(R.laulut.reduce((a,b)=>a+b[1],0)/Math.max(1,R.laulut.length));addStars(Math.min(3,Math.round(tot/ovet.length)))}
+
+// ---------- 5 pukki ----------
+async function pukki(){
+ let run=false,bd=0,left=18,look=false,lt=2,sus=0,res,ho=0,say='',st=0;const push=()=>{if(!run)return;if(look){sus++;rau(-5);say='Hei! Miksi kosket pukin partaan?';st=T+1.6}else{bd=Math.max(0,bd-3.6);sfx('good')}};
+ const warn=()=>!look&&lt<.55;
+ go({draw(){room({wx:14,tx:156});B(24,150,60,44,'#7a2f3a');B(28,154,52,36,'#93404a');
+  g.save();g.translate(68,186);g.scale(2,2);per(0,0,{tall:1,c:'#c8323a',hair:'#3b2a22',hat:'#c8323a',tonttu:1,beard:bd*.8,m:'s'});B(-6,-9,12,2,'#222');B(-1,-9,2,2,'#ffcf5a');for(const x of[-5,1]){B(x,-3,4,3,'#6b98d8');B(x,-2,4,1,'#fff')}g.restore();
+  B(92,166,22,22,'#9a7040');B(95,160,16,7,'#b58850');B(98,158,5,3,'#5f9ad8');B(105,156,4,5,'#e0454f');
+  me(36,190,{m:look?'s':'o'});const e=look?0:1;for(const[f,x]of[['sisko',130],['veli',148]]){FAM[f](x,190,{bob:look?0:2,m:look?'o':'s'});if(!look&&!warn()){B(x-5,190-3-8-10+2,10,7,f==='sisko'?'#e0b050':'#c98a3a')}}if(warn())text('!',139,160,16,'#ffcf5a');if(look)text('?',139,160,16,'#ff8a8a');
+  if(run){B(20,14,80,7,'#0005');B(20,14,80*bd/10,7,bd>7?'#e0454f':'#ffcf5a');text('Parta valuu',60,12,8);text(Math.ceil(left)+' s',160,20,12,'#ffcf5a')}if(st>T)bubble(say,136,150,110)},
+ step(dt){if(!run)return;left-=dt;bd+=dt*1.75;lt-=dt;if(lt<0){look=!look;lt=look?rnd(.9,1.6):rnd(1.3,2.6);if(look)sfx('tap')}if(bd>=10){bd=3;sus+=2;rau(-8);say='Pukilla on Ukin naama!';st=T+2}if(left<=0){run=false;res()}},
+ down:push,key(k){if(k===' ')push()},T:()=>{if(run&&!look&&bd>4)push()}});
+ hide(176,140);sfx('thud');
+ await ask('Pasi','Tip tap, tip tap, tipe tipe tip tap! Tiedättekö, miksi pukki ei itse soita pianoa? Liian paksut lapaset!',['Voi Pasi.']);
+ await ask('Pukki','HO HO HOO! Onkos täällä kilttejä lapsia?');
+ const a=await ask('Sinä','Hetkinen. Pukilla on tutut villasukat ja Ukin ääni. Missä Ukki muuten on?',['Esitän yllättynyttä','"Kivat sukat, pukki."','"Tuoksuupa Ukin partavesi."']);
+ rau([4,-1,-3][a]);await ask('Pukki',['Oho, onpas täällä aito ilme! Oletko käynyt teatterikerhoa?','Öh, kiitos. Muori kutoi. Pohjoisnavalla. Kyllä.','Se on... poron partavettä.'][a]);
+ await ask('Sinä','Voi ei, parta valuu! Pikkuset eivät saa huomata. Nosta partaa napauttamalla, mutta vain kun he katsovat muualle.',['Pelastan joulun']);
+ panel('','Kun lasten päällä näkyy !, he ovat kääntymässä. Silloin sormet irti parrasta.');btn('Nosta partaa',push,'full','pointerdown');bd=2;run=true;await new Promise(r=>res=r);bd=0;look=true;
+ R.pukki=sus;addStars(sus===0?3:sus<3?2:1);await ask('Hertta',sus===0?'Se oli OIKEA pukki! Tiesin sen!':sus<3?'Pukki oli vähän outo. Mutta sillä oli lahjoja!':'Pukki oli Ukki. Mutta ei kerrota Ukille, se on niin innoissaan.')}
+
+// ---------- 6 lahjat ----------
+async function lahjat(){
+ const G=[{f:'Mummilta',c:'#c8323a',r:'#ffcf5a',h:['Pehmeä. Mupsahtaa.','Tuoksuu villalta.','Mummi hymyilee. Hän ei muista, mitä paketissa on.'],o:['Villasukat','Pelikonsoli','Kivi'],k:0,t:'Villasukat! Kolmannet tänä vuonna. Näissä on poroja.',d(){for(const x of[-15,3]){B(x,-14,11,20,'#3a5bb0');B(x,-14,11,3,'#fff');for(let i=0;i<5;i++)B(x+i*2,-8+(i%2),2,1,'#fff');B(x,4,16,7,'#3a5bb0');B(x+12,4,4,7,'#c8323a')}}},
+  {f:'Lari-enolta',c:'#2f6b4a',r:'#fff',h:['Kolisee. Vähän hehkuu.','Paketti on tehty ilmastointiteipistä.','Lari-eno kuiskaa: "tarjouksessa!"'],o:['Hajuvesi','Otsalamppu','Kirja'],k:1,t:'Otsalamppu! "Niitä oli kolme kahden hinnalla", sanoo Lari-eno. Kaikki muutkin saivat otsalampun.',d(){B(-16,-4,32,5,'#333');B(-7,-9,14,13,'#ffb020');disc(0,-3,5,'#fff6c0');for(let i=-3;i<4;i++)B(i*8,-18-(3-Math.abs(i))*2,2,5,'#fff6c0')}},
+  {f:'Pukilta',c:'#7d4f96',r:'#f0a0c0',h:['Tämä on se! Oikean kokoinen!','Kylkeen on kirjoitettu nimesi.','Sydän hakkaa.'],o:[P.toive,'Lisää sukkia','Lanttu'],k:0,t:`Paketissa lukee: "${P.toive}"! ...Ai, kehystetty kuva siitä. "Oikea on matkalla, poro jumissa Oulussa. T. Pukki"`,d(){B(-20,-16,40,30,'#c9a24a');B(-17,-13,34,24,'#fff');const L=wrap(P.toive,30,6).slice(0,3);L.forEach((l,i)=>text(l.slice(0,12),0,-2+(i-(L.length-1)/2)*7,6,'#b92f34'));B(-17,8,34,3,'#dfe9f8')}}];
+ let px=[45,90,135],who=1,mt=0,mv=null,show=false,gi=0,st='idle',sh=0,sk=0,rip=0,parts=[],res,v=.3,hold=false,zone=.65,left=8,ing=0,tt=0;const q=()=>G[gi];
+ const tap=()=>{if(st==='shake'){sk++;sh=T+.35;sfx('thud');$('txt').textContent=q().h[Math.min(sk,3)-1];if(sk>=3)wait(.9).then(res),st='idle'}else if(st==='rip'){rip++;sfx('rip');for(let i=0;i<7;i++)parts.push([90+rnd(-25,25),120+rnd(-20,20),rnd(-60,60),rnd(-90,-10),i%3?q().c:q().r]);if(rip>=8){st='open';sfx('nam');res()}}else if(st==='smile')hold=true};
+ go({draw(){room({wx:14,tx:150});for(let i=0;i<5;i++)B(116+i*13,148+(i%2)*6,11,9,['#c8323a','#5f9ad8','#ffcf5a','#2f6b4a','#7d4f96'][i]);
+  if(st==='mix'||st==='choose'){FAM.veli(90,196,{bob:st==='mix'?9:2,up:st==='mix'});px.forEach((x,i)=>{const y=134-(mv&&mv.includes(i)?Math.sin(clamp(mt,0,1)*Math.PI)*(i===mv[0]?16:-10):0);B(x-17,y-26,34,28,'#2f6b4a');B(x+11,y-26,6,28,'#0002');B(x-3,y-26,6,28,'#fff');B(x-17,y-14,34,5,'#fff');B(x-8,y-31,7,5,'#fff');B(x+1,y-31,7,5,'#fff');if(show&&i===who){B(x-15,y-44,30,11,'#ffcf5a');text('SINUN',x,y-36,8,'#35202a')}})}
+  else if(st==='smile'){B(38,72,104,104,'#0004');g.save();g.translate(90,172);g.scale(6,6);const hx=-5,hy=-13;B(-7,-3,14,6,'#2f8a78');B(hx,hy,10,10,SK);B(hx,hy-1,10,3,P.hair);B(hx-1,hy,1,6,P.hair);B(hx+10,hy,1,6,P.hair);B(-3,hy+4,1,v>.8?1:2,'#35202a');B(2,hy+4,1,v>.8?1:2,'#35202a');B(-4,hy+6,1,1,'#e88f7f');B(3,hy+6,1,1,'#e88f7f');const w=v<.35?2:v<.6?4:v<.8?6:8;B(-w/2,hy+7,w,v>.55?2:1,'#7a2230');if(v>.55)B(-w/2+.4,hy+7,w-1,1,'#fff');if(v<.35){B(-w/2-1,hy+8,1,1,'#7a2230');B(w/2,hy+8,1,1,'#7a2230')}else{B(-w/2-1,hy+6.6,1,1,'#7a2230');B(w/2,hy+6.6,1,1,'#7a2230')}B(hx,hy-4,10,4,P.hat);g.restore();
+   B(150,72,12,104,'#0006');B(150,72+104*(1-zone-.13),12,27,'#5fc27a');B(147,72+104*(1-v)-1,18,3,'#fff');FAM.mummo(20,186,{bob:1,m:Math.abs(v-zone)<.13?'s':'f'});text('Aitous',156,68,8);text(Math.ceil(left)+' s',60,68,10,'#ffcf5a')}
+  else{me(28,190,{bob:1,m:st==='open'?'o':'s'});FAM.mummo(156,192,{bob:1});FAM.veli(140,194,{bob:4});
+   g.save();g.translate(90+(sh>T?Math.round(Math.sin(T*50)*3):0),130);if(st==='open'){g.scale(1.6,1.6);const r=(T*20|0)%8;for(let i=0;i<8;i++)B(Math.cos(i*.785+T)*30-1,Math.sin(i*.785+T)*24-1,3,3,'#ffcf5a');q().d()}else{const k=rip*2.4;B(-28,-22+k,56,46-k,q().c);B(20,-22+k,8,46-k,'#0002');B(-4,-22+k,8,46-k,q().r);B(-28,-3,56,7,q().r);if(rip<3){B(-13,-30,11,8,q().r);B(2,-30,11,8,q().r);B(-3,-27,6,6,'#0002')}}g.restore();text(q().f,90,170,9,'#fff4dc')}
+  parts.forEach(p=>B(p[0],p[1],4,3,p[4]))},
+ step(dt){if(mv){mt+=dt*(2.3+who*0);const[a,b,xa,xb]=mv,k=clamp(mt,0,1),e=k*k*(3-2*k);px[a]=xa+(xb-xa)*e;px[b]=xb+(xa-xb)*e;if(mt>=1){mv=null;res()}}parts=parts.filter(p=>(p[3]+=220*dt,p[0]+=p[2]*dt,p[1]+=p[3]*dt,p[1]<H));if(st==='smile'){left-=dt;tt+=dt;v=clamp(v+(hold||keys[' ']?.62:-.5)*dt,0,1);zone=.62+Math.sin(tt*1.3)*.2;if(Math.abs(v-zone)<.13)ing+=dt;if(left<=0){st='idle';res()}}},
+ down(x,y){if(st==='choose'){const i=px.findIndex(q=>Math.abs(q-x)<20);if(i>=0&&y>90&&y<145)res(i)}else tap()},up(){hold=false},key(k){if(k===' ')tap()},T:()=>{if(st==='choose')res(who);else if(st==='smile')hold=v<zone;else tap()}});
+ hide(122,148);let right=0;
+ for(gi=0;gi<3;gi++){sk=rip=0;parts=[];
+  if(gi===1){st='mix';show=true;px=[45,90,135];who=Math.random()*3|0;await ask('Akusti','Hihii! Vaihdoin nimilaput! Pysytkö perässä, missä sinun pakettisi on?',['Pysyn']);panel('Akusti','Katso tarkkaan...');show=false;await wait(.4);for(let k=0;k<6;k++){const[a,b]=shuf([0,1,2]);mv=[a,b,px[a],px[b]];mt=0;sfx('tap');await new Promise(q=>res=q)}
+   st='choose';panel('Akusti','Mikä on sinun? Napauta pakettia.');const o=[0,1,2].sort((a,b)=>px[a]-px[b]);['Vasen','Keskimmäinen','Oikea'].forEach((n,i)=>btn(n,()=>res(o[i])));const c=await new Promise(q=>res=q);show=true;if(c===who){rau(4);sfx('nam');right++;await ask('Akusti','Höh. Sinulla on haukan silmät.')}else{rau(-3);await ask('Akusti','Väärin! Tuossa oli Lari-enon uudet kalsarit. Lari-eno ilahtui niistä kovasti.')}st='idle'}
+  panel(`Lahja ${gi+1}/3: ${G[gi].f}`,'Ravista pakettia napauttamalla.');btn('Ravista',tap,'full','pointerdown');st='shake';await new Promise(r=>res=r);
+  const o=shuf([0,1,2]),a=o[await ask('Arvaa ensin','Mitä paketissa on? '+G[gi].h[2],o.map(i=>G[gi].o[i]))];
+  panel(`Lahja ${gi+1}/3`,'Revi paperit! Kukaan ei säästä niitä enää. Paitsi Isomummi.');btn('Revi!',tap,'full','pointerdown');st='rip';await new Promise(r=>res=r);
+  if(a===G[gi].k){right++;rau(3)}await ask((a===G[gi].k?'Arvasit oikein! ':'')+G[gi].f,G[gi].t);
+  if(gi===0){await ask('Mummi katsoo','Nyt näytä ilahtuneelta. Pidä nappia pohjassa, niin hymy levenee. Pysy vihreällä: liika hymy on epäilyttävää.',['Hymyvalmiina']);panel('Mummi','No, mitäs tykkäät?');const b=btn('Hymyile (pidä pohjassa)',()=>hold=true,'full','pointerdown');for(const e of['pointerup','pointerleave','pointercancel'])b.addEventListener(e,()=>hold=false);v=.3;ing=0;left=8;tt=0;st='smile';await new Promise(r=>res=r);R.smile=ing/8;rau(ing>4?5:-3);await ask('Mummi',ing>5?'Voi kun tykkäsit! Kenelle minä ne kudoinkaan? No, nyt ne ovat sinun.':ing>2.5?'Onko sinulla hammassärkyä? No, hyvä jos tykkäät.':'Sinusta ei tule näyttelijää. Mutta sukat pysyvät.')}}
+ gi=2;addStars(clamp(right-1+(R.smile>.5?1:0),1,3))}
+
+// ---------- 7 perhekuva ----------
+const CAST=[['isa',28,170],['pappa',47,168],['mummo',66,168],['aiti',116,168],['tati',134,168],['seta',153,170]];
+function photo(bl){sky(110);for(let i=0;i<9;i++)fir(i*23,116+(i%2)*4,24+(i%3)*5,'#22406a','#8fa5cc');nuutti(134+Math.sin(T*.4)*3,122,{bob:1});fir(148,122,30,'#1d3a5e','#8fa5cc');B(0,114,W,86,'#eef4fd');B(0,176,W,24,'#fbfdff');
+ snowman(91,166,R.sm||{off:[0,1,1],hattu:0,nena:0,kasi:0,tyyppi:0});CAST.forEach(([n,x,y],i)=>FAM[n](x,y,{shut:bl[i],hat:['#2f6b4a','#5b6b3a','#7d4f96','#b8374a','#1f8f9a','#8a5a2a'][i],tonttu:i%2,m:bl[i]?'o':'s'}));
+ FAM.sisko(50,190,{shut:bl[6],hat:'#e0454f',tonttu:1});me(76,193,{shut:bl[7],up:1});FAM.veli(128,190,{shut:bl[8],hat:'#3a5bb0',up:1});pet(103,194,P.pet,1);snow()}
+let shot=null;
+async function kuva(){
+ let bl=Array(9).fill(false),nt=0,ph=0,fl=0,res,run=false,best=-1;const snapIt=()=>{if(!run)return;run=false;sfx('cam');fl=T+.25;res(bl.filter(b=>!b).length)};
+ go({draw(){photo(bl);if(run){B(6,6,20,2,'#fff');B(6,6,2,20,'#fff');B(154,6,20,2,'#fff');B(172,6,2,20,'#fff');text('Silmät auki '+bl.filter(b=>!b).length+'/9',90,18,10,'#ffcf5a')}if(fl>T)B(0,0,W,H,'#ffffffcc')},
+ step(dt){nt-=dt;if(nt<0){nt=.4;ph+=.5;const c=.24+.24*Math.sin(ph*1.1);bl=bl.map(()=>Math.random()<c)}},down:snapIt,key(k){if(k===' ')snapIt()}});
+ await ask('Mummi','Vielä perhekuva lumiukon kanssa! Napauta, kun mahdollisimman monella on silmät auki. Kolme yritystä. Ja kuka tuolla metsän reunassa seisoo?',['Muikku!']);
+ for(let i=0;i<3;i++){panel('Mummi',`Kuva ${i+1}/3. Sanokaa MUIKKU!`);btn('Ota kuva',snapIt,'full','pointerdown');run=true;const n=await new Promise(r=>res=r);if(n>best){best=n;shot=document.createElement('canvas');shot.width=cv.width;shot.height=cv.height;const t=g;await wait(.01);const f=fl;fl=0;g.setTransform(K,0,0,K,0,0);lamps=[];photo(bl);gloom();shot.getContext('2d').drawImage(cv,0,0);fl=f}
+  if(n===9)break;await ask('Mummi',n>=7?`${n}/9 silmät auki. Tämähän menee jo kehyksiin!`:n>=5?`${n}/9. Lari-eno, älä nuku.`:`${n}/9. Näytämme zombeilta.`,[i<2?'Uusi yritys':'Valmis'])}
+ R.kuva=best;addStars(best>=8?3:best>=6?2:1)}
+
+// ---------- loppu ----------
+const SC=[glogi,poyta,bingo,piha,sota,laulu,pukki,lahjat,kuva],NM=['Glögihetki','Joulupöytä','Sukulais-bingo','Lumiukko','Lumisota','Laulu-kierros','Pukki','Lahjat','Perhekuva'];
+const MAX=27;
+function arvo(){const s=sum();return dark?'Otsalamppujoulun sankari':s>=21?'Joulurauhan ylijulistaja':s>=16?'virallinen joulutonttu':s>=11?'kokenut sukujuhlien selviytyjä':'joulukaaoksen lähettiläs'}
+function korttiKuva(){const c=document.createElement('canvas');c.width=1080;c.height=1500;const q=c.getContext('2d');q.fillStyle='#b92f34';q.fillRect(0,0,1080,1500);q.fillStyle='#fff4dc';q.fillRect(24,24,1032,1452);q.imageSmoothingEnabled=false;q.fillStyle='#fff';q.fillRect(80,76,920,1000);if(shot)q.drawImage(shot,100,96,880,960);
+ q.textAlign='center';const t=(s,y,z,k,w=600)=>{q.fillStyle=k;do q.font=`${w} ${z}px "Pixelify Sans",monospace`;while(q.measureText(s).width>940&&(z-=2)>20);q.fillText(s,540,y)};
+ t(`Hyvää joulua, ${P.nimi}!`,1180,76,'#b92f34',700);t(arvo()[0].toUpperCase()+arvo().slice(1),1256,44,'#35202a');t(`${sum()}/${MAX} tähteä, sävelessä ${R.laulu??0} %, tonttuja ${nT()}/8`,1322,36,'#35202a',400);t('Terveisin '+LAHETTAJA,1410,44,'#2f6b4a');return c}
+async function tallenna(b){const c=korttiKuva(),bl=await new Promise(r=>c.toBlob(r,'image/png')),nimi='joulukortti.png';let ok=false;b.disabled=true;
+ try{if(window.claude?.use){const d=await Promise.race([claude.use('downloads'),new Promise(r=>setTimeout(r,4000))]);if(d){await d.save({filename:nimi,data:bl});ok=true}}
+  else{const f=new File([bl],nimi,{type:'image/png'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});ok=true}else{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=nimi;a.click();ok=true}}}catch(e){}
+ b.disabled=false;b.textContent=ok?'Tallenna uudelleen':'Tallenna kortti';if(!$('kk')){const p=document.createElement('p');p.textContent='Jos tallennus ei onnistunut, paina kuvaa pitkään tai ota kuvakaappaus.';const i=new Image();i.id='kk';i.alt='Joulukortti';i.style.width='100%';i.src=c.toDataURL('image/png');b.after(p,i)}}
+function loppu(){
+ const c=$('card');c.replaceChildren();const el=(n,s,k)=>{const e=document.createElement(n);if(s!=null)e.textContent=s;if(k)e.className=k;c.append(e);return e};
+ if(shot)c.append(shot);el('h1',`Hyvää joulua, ${P.nimi}!`);el('p',LINK?.viesti||TERVEHDYS);el('p','Terveisin '+LAHETTAJA,'t');
+ el('p',dark?`Sulake paloi, mutta kukaan ei huomannut hämärässä, että kinkku oli vähän kuiva. Olet ${arvo()}. Lari-eno itki onnesta.`:rauha>=95?`Täydellinen aatto. Kukaan ei riidellyt edes sähkön hinnasta. Olet ${arvo()}.`:`Aatto oli pelastettu. Olet ${arvo()}.`);el('p',`${sum()}/${MAX} tähteä`,'t');const u=el('ul');
+ [`Glögiä kaadettiin oikeaan mukiin ${R.glogi||0} kertaa.`,`Söit ${R.rows||0} riviä jouluruokaa.`+(R.fed?` Mikko-eno sai salaa ${INHO[P.inho].p} ${R.fed} kertaa.`:''),`Bingorivejä: ${R.bingo||0}. Hauesta kerrottiin silti.`,`Lumisodassa ${R.osumat||0} osumaa.`,`Lauloit sävelessä ${R.laulu??0} % ajasta. `+(R.laulu>70?'Kanttori Kaisu soittaa huomenna.':R.laulu>45?'Naapurit ovat toipumassa.':'Naapurit muuttavat.'),`Joulurauhaa jäi jäljelle ${Math.round(rauha)} %.`,`Löysit ${nT()}/8 piilotonttua.`,R.nuutti?'Nuuttipukki tulee kylään 13.1. Jättäkää tähteitä.':'Metsän reunassa seisoi joku sarvipäinen. Kolmella tontulla selviää, kuka.',`Tiskikone käynnistettiin ${R.tiski===1?'kerran':(R.tiski||0)+' kertaa'}. Aikataulun mukaan tavoite oli viisitoista.`,'Yöllä Ukki vei pakasteet sulamaan. Toivottavasti.',dark?'Löysit otsalamppulopun.':'Yksi loppu löytyy vasta, kun joulurauha romahtaa nollaan.'].forEach(s=>{const l=document.createElement('li');l.textContent=s;u.append(l)});
+ const k=el('button','Tallenna kortti','go');k.onclick=()=>tallenna(k);k.style.background='#2f6b4a';k.style.marginBottom='8px';
+ const b=el('button','Takaisin valikkoon','go');b.onclick=()=>{$('end').hidden=true;main()};$('end').hidden=false;$('end').scrollTop=0;jingle()}
+$('menu').onclick=()=>{rid++;sc.quit?.();mic.off();bgOn=true;$('end').hidden=true;main()};
+function uusi(){cur=0;rauha=80;ss=[];tt={};dark=nolla=false;R={rows:0,fed:0,bingo:0,glogi:0,tiski:0};shot=null}
+let tervehditty=false;
+async function main(from){const id=++rid;uusi();title();rau(0);$('stars').textContent='0 ★';
+ if(from==null){from=0;let v=null;
+  if(LINK&&!tervehditty){tervehditty=true;await ask(`Hei, ${P.nimi}!`,ALKU+' Tässä sinulle pieni joulupeli. Laita äänet päälle!',['Avaa joulupeli'])}
+  if(!(P.nimi&&P.toive)){v='uv'[await ask('','On jouluaatto. Koko suku on tulossa, ja jonkun pitää vartioida joulurauhaa. Pelaatko koko aaton läpi vai valitsetko kohtauksen?',['Pelaa läpi','Valitse kohtaus'])];await setup()}
+  for(;;){if(!v){const o=[];if(ST&&ST.i>0&&ST.i<9)o.push(['Jatka: '+NM[ST.i].replace('-',''),'j']);o.push(['Pelaa läpi alusta','u'],['Valitse kohtaus','v'],['Vaihda tiedot','t']);v=o[await ask('',`Joulurauha tarvitsee sinua, ${P.nimi}! Pelaatko koko aaton läpi vai valitsetko kohtauksen?`,o.map(q=>q[0]))][1]}
+   if(v==='u')break;if(v==='j'){({i:from,rauha,ss,tt,dark,nolla,R}=ST);break}
+   if(v==='t')await setup();
+   if(v==='v'){title();panel('','');$('btns').className='bingo';const k=await new Promise(r=>[...NM,'Takaisin'].forEach((n,i)=>btn(n,()=>r(i))));if(k<9){if(ST)({rauha,ss,tt,dark,nolla,R}=ST);if(rauha<30)rauha=50;from=k;break}}
+   v=null;title()}}
+ rau(0);$('stars').textContent=sum()+' ★';
+ for(let i=from;i<9;i++){cur=i;saveST();ST=JSON.parse(JSON.stringify({i,rauha,ss,tt,dark,nolla,R}));await SC[i]();if(id!==rid)return;if([0,1,7].includes(i))await tiski(i);if(id!==rid)return;if(nolla&&!dark&&i<8)await sulake()}
+ cur=9;saveST();ST={i:9,rauha,ss:[...ss],tt:{...tt},dark,nolla,R};go({draw(){photo(Array(9).fill(false))}});panel('','');loppu()}
+window.__peli={bot:()=>sc.T?.(),fast:()=>sc.fast=1,sc:()=>sc,R:()=>R,main,rau,set:f=>f({tt})};
+requestAnimationFrame(frame);main();
+}
+</script>
+</body>
+</html>
