@@ -62,6 +62,7 @@ input{font:400 18px "Pixelify Sans",monospace;height:46px;border:3px solid var(-
 {
 // ====== MUOKKAA TÄTÄ: tervehdyksen allekirjoitus ======
 const LAHETTAJA='Aleksi ja perhe';
+const ALKU='Hyvää joulua toivoo Aleksi perheineen!'; // näkyy heti alussa, kun linkissä on #nimi
 const TERVEHDYS='Rauhallista joulua, hyvää ruokaa ja sopivan vähän villasukkia!';
 // Omat linkit: osoitteen loppuun #esimerkki -> nimi ja viesti valmiina.
 // Avain pienillä kirjaimilla. Viestit näkyvät lähdekoodissa, joten ei mitään yksityistä.
@@ -474,11 +475,16 @@ function loppu(){
  const b=el('button','Takaisin valikkoon','go');b.onclick=()=>{$('end').hidden=true;main()};$('end').hidden=false;$('end').scrollTop=0;jingle()}
 $('menu').onclick=()=>{rid++;sc.quit?.();mic.off();bgOn=true;$('end').hidden=true;main()};
 function uusi(){cur=0;rauha=80;ss=[];tt={};dark=nolla=false;R={rows:0,fed:0,bingo:0};shot=null}
+let tervehditty=false;
 async function main(from){const id=++rid;uusi();title();rau(0);$('stars').textContent='0 ★';
- if(from==null){from=0;if(P.nimi&&P.toive){for(;;){const o=[];if(ST&&ST.i>0&&ST.i<8)o.push(['Jatka: '+NM[ST.i].replace('-',''),'j']);o.push(['Uusi aatto','u'],['Valitse kohtaus','v'],['Vaihda tiedot','t']);const v=o[await ask('',`Tervetuloa takaisin, ${P.nimi}! Joulurauha tarvitsee sinua.`,o.map(q=>q[0]))][1];
-   if(v==='u')break;if(v==='t'){await setup();break}if(v==='j'){({i:from,rauha,ss,tt,dark,nolla,R}=ST);break}
-   if(v==='v'){panel('','');$('btns').className='bingo';const k=await new Promise(r=>[...NM,'Takaisin'].forEach((n,i)=>btn(n,()=>r(i))));if(k<8){if(ST)({rauha,ss,tt,dark,nolla,R}=ST);if(rauha<30)rauha=50;from=k;break}}}}
-  else{await ask(LINK?`Hei, ${P.nimi}!`:'',LINK?'Sait joulutervehdyksen! Se odottaa aaton lopussa. Sitä ennen jonkun pitää vartioida joulurauhaa. Arvaa kenen.':'On jouluaatto. Koko suku on tulossa, ja jonkun pitää vartioida joulurauhaa. Arvaa kenen.',['Aloita aatto']);await setup()}}
+ if(from==null){from=0;let v=null;
+  if(LINK&&!tervehditty){tervehditty=true;await ask(`Hei, ${P.nimi}!`,ALKU+' Tässä sinulle pieni joulupeli. Laita äänet päälle!',['Avaa joulupeli'])}
+  if(!(P.nimi&&P.toive)){v='uv'[await ask('','On jouluaatto. Koko suku on tulossa, ja jonkun pitää vartioida joulurauhaa. Pelaatko koko aaton läpi vai valitsetko kohtauksen?',['Pelaa läpi','Valitse kohtaus'])];await setup()}
+  for(;;){if(!v){const o=[];if(ST&&ST.i>0&&ST.i<8)o.push(['Jatka: '+NM[ST.i].replace('-',''),'j']);o.push(['Pelaa läpi alusta','u'],['Valitse kohtaus','v'],['Vaihda tiedot','t']);v=o[await ask('',`Joulurauha tarvitsee sinua, ${P.nimi}! Pelaatko koko aaton läpi vai valitsetko kohtauksen?`,o.map(q=>q[0]))][1]}
+   if(v==='u')break;if(v==='j'){({i:from,rauha,ss,tt,dark,nolla,R}=ST);break}
+   if(v==='t')await setup();
+   if(v==='v'){title();panel('','');$('btns').className='bingo';const k=await new Promise(r=>[...NM,'Takaisin'].forEach((n,i)=>btn(n,()=>r(i))));if(k<8){if(ST)({rauha,ss,tt,dark,nolla,R}=ST);if(rauha<30)rauha=50;from=k;break}}
+   v=null;title()}}
  rau(0);$('stars').textContent=sum()+' ★';
  for(let i=from;i<8;i++){cur=i;saveST();ST=JSON.parse(JSON.stringify({i,rauha,ss,tt,dark,nolla,R}));await SC[i]();if(id!==rid)return;if(nolla&&!dark&&i<7)await sulake()}
  cur=8;saveST();ST={i:8,rauha,ss:[...ss],tt:{...tt},dark,nolla,R};go({draw(){photo(Array(9).fill(false))}});panel('','');loppu()}
