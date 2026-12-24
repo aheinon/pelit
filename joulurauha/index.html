@@ -116,8 +116,8 @@ function disc(x,y,r,c){g.fillStyle=c;x=Math.round(x);y=Math.round(y);for(let i=-
 function ball(x,y,r){disc(x,y,r,'#b9cbe6');disc(x-1,y-1,r-1,'#f4f8ff')}
 function text(s,x,y,sz=8,c='#fff',al='center'){g.font=`600 ${sz}px "Pixelify Sans",monospace`;g.textAlign=al;g.fillStyle=c;g.fillText(s,x,y)}
 function wrap(s,w,sz){g.font=`600 ${sz}px "Pixelify Sans",monospace`;const o=[];let l='';for(const q of s.split(' ')){if(l&&g.measureText(l+' '+q).width>w){o.push(l);l=q}else l=l?l+' '+q:q}o.push(l);return o}
-function bubble(s,x,y,max=120){const L=wrap(s,max-8,8),w=Math.max(...L.map(l=>g.measureText(l).width))+10,h=L.length*9+6,bx=clamp(x-w/2,2,W-w-2),by=Math.max(2,y-h-5);
- B(bx,by+1,w,h-2,'#fffdf5');B(bx+1,by,w-2,h,'#fffdf5');B(clamp(x,bx+3,bx+w-6),by+h,3,2,'#fffdf5');L.forEach((l,i)=>text(l,bx+w/2,by+9.5+i*9,8,'#35202a'))}
+function bubble(s,x,y,max=120,z=8){const L=wrap(s,max-8,z),w=Math.max(...L.map(l=>g.measureText(l).width))+10,h=L.length*(z+1)+6,bx=clamp(x-w/2,2,W-w-2),by=Math.max(2,y-h-5);
+ B(bx,by+1,w,h-2,'#fffdf5');B(bx+1,by,w-2,h,'#fffdf5');B(clamp(x,bx+3,bx+w-6),by+h,3,2,'#fffdf5');L.forEach((l,i)=>text(l,bx+w/2,by+z+1.5+i*(z+1),z,'#35202a'))}
 const SK='#f3c39c';
 let per=function(x,y,o={}){x=Math.round(x);const b=o.small?8:o.tall?14:11,l=o.sit?0:o.small?3:5;y=Math.round(y+(o.bob?Math.sin(T*(o.bob===1?3:o.bob)+x)*1.2:0));
  const c=o.c||'#3f6fb0',hr=o.hair||'#6b3f22',hx=x-5,hy=y-l-b-10;
@@ -240,16 +240,21 @@ async function poyta(){
 
 // ---------- 2 sukulaisbingo ----------
 async function bingo(){
- const Q=[['Parisuhde-kysely',['No, joko sitä on joku mielitietty?','Kukas sulle koko ajan viestittelee, hm?']],['Oletpa kasvanut',['Herranen aika, sähän olet venähtänyt!','Viimeksi olit ihan tämän kokoinen!']],['Tulevaisuus',['Ja mikäs susta tulee isona?','Onko ammatti jo mietittynä?']],['Ennen ei ollut puhelimia',['Me tuijotettiin seinää ja oltiin onnellisia.','Aina se nenä kiinni siinä ruudussa!']],['Ennen oli talvet',['Silloin oli hankea kattoon asti, toukokuussa!','Tämä nyt ole pakkanen eikä mikään.']],['Sähkön hinta',['Arvaa mitä pörssisähkö maksoi aamuyöllä!','Sammutin just teidän vessasta valot.']],['Syö lisää',['Vielä yksi torttu, ei se mihinkään näy!','Näitä jää muuten yli, ota nyt.']],['Vaivat',['Polvi tietää lunta. Viimeksikin tiesi.','Lääkäri sanoi, ettei ole ennen nähnyt.']],['Sama vanha tarina',['Olenko kertonut siitä hauesta?','Se oli vuonna 78, kun Lada hyytyi...']],['Koulu',['Mikäs se matikan numero oli?','Vieläkö siellä opetetaan ruotsia?']],['Nukahtaminen',['Khrrr... en minä nuku, lepuutan silmiä.','Suljen silmät vain hetkeksi. Khrrr.']],['Naapurin auto',['Virtasilla on taas uusi auto. Taas!','Millähän rahalla nuokin ajelee?']]];
- const DE=['Ojentaisitko kerman?','Onpas kaunis pöytäliina.','Kuka söi viimeisen konvehdin?','Tuoksuuko täällä joku palavan?','Hyvää tämä glögi.'];
- const card=shuf(Q).slice(0,9),on=Array(9).fill(false),used=Array(9).fill(false),talk=shuf([...card.map((q,i)=>({i,s:pick(q[1])})),...shuf(DE).slice(0,4).map(s=>({i:-1,s}))]);
- const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],SP=['mummo','pappa','tati','seta'],XS=[26,58,122,154];let cur=null,sp=0,warn=0,lines=0,flash=0;
+ const Q=[['Parisuhde-kysely',['No, joko sitä on joku mielitietty?','Kukas sulle koko ajan viestittelee, hm?']],['Oletpa kasvanut',['Herranen aika, sähän olet venähtänyt!','Viimeksi olit ihan tämän kokoinen!']],['Tulevaisuus',['Ja mikäs susta tulee isona?','Onko ammatti jo mietittynä?']],['Puhelimet',['Me tuijotettiin seinää ja oltiin onnellisia.','Aina se nenä kiinni siinä ruudussa!']],['Ennen oli oikeita talvia',['Silloin oli hankea kattoon asti, toukokuussa!','Tämä nyt ole pakkanen eikä mikään.']],['Sähkön hinta',['Arvaa mitä pörssisähkö maksoi aamuyöllä!','Valot pois, nyt on pörssisähkö kallista!']],['Syö lisää',['Vielä yksi torttu, ei se mihinkään näy!','Näitä jää muuten yli, ota nyt.']],['Omat vaivat',['Polvi naksuu taas. Kuuletko? Naks.','Lääkäri sanoi, ettei ole ennen nähnyt.']],['Sama vanha tarina',['Olenko kertonut siitä hauesta?','Se oli vuonna 78, kun Lada hyytyi...']],['Koulu',['Mikäs se matikan numero oli?','Vieläkö siellä opetetaan ruotsia?']],['Nukahtaminen',['Khrrr... en minä nuku, lepuutan silmiä.','Suljen silmät vain hetkeksi. Khrrr.']],['Naapurin auto',['Virtasilla on taas uusi auto. Taas!','Millähän rahalla nuokin ajelee?']]];
+ const DE=['Ojentaisitko kerman?','Onpas kaunis pöytäliina.','Missä teillä on vessa?','Tuoksuuko täällä joku palavan?','Hyvää tämä glögi.'];
+ const card=shuf(Q).slice(0,9),on=Array(9).fill(false),used=Array(9).fill(false),talk0=shuf([...card.map((q,i)=>({i,s:pick(q[1])})),...shuf(DE).slice(0,4).map(s=>({i:-1,s}))]);
+ const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],SP=['mummo','pappa','tati','seta'],XS=[26,58,122,154];let cur=null,prev=null,sp=0,warn=0,lines=0,flash=0,study=0,tl=0,tm=1,done=null,left=0;const end=()=>{const d=done;done=null;d?.()};
  go({draw(){room({tx:90,win:0});win(8,24,30,34);win(142,24,30,34);SP.forEach((s,i)=>FAM[s](XS[i],150,{bob:1,m:cur&&sp===i?'o':'s',shut:i===1&&T%5>3.6}));me(90,152,{bob:1});B(10,150,160,8,'#fff');B(10,158,160,14,'#e8dcc0');B(20,172,6,26,'#6a3f24');B(154,172,6,26,'#6a3f24');for(let i=0;i<5;i++){B(24+i*32,146,8,5,i%2?'#c8323a':'#fff');B(32+i*32,147,2,2,'#fff')}B(80,143,20,3,'#8a4a2a');B(82,139,16,4,'#d9a24a');
-  if(cur)bubble(cur.s,XS[sp],116,150);if(warn>T)bubble('Mitäs siellä pöydän alla räplätään?',XS[3],100,110);if(flash>T)text('BINGO!',90,60,26,T*8%2<1?'#ffcf5a':'#fff')}});
+  if(cur){bubble(cur.s,XS[sp],116,170,11);B(30,182,120,4,'#0004');B(30,182,120*clamp(tl/tm,0,1),4,'#ffcf5a')}
+  if(study>0){B(14,52,152,50,'#142247ee');text('Tutustu lappuun',90,69,13,'#ffcf5a');text('Keskustelu alkaa: '+Math.ceil(study)+' s',90,83,10);text('Valmis? Napauta tästä',90,96,9,'#cfd8f0')}
+  if(warn>T&&!(flash>T))text('Ei ollut lapussa se!',90,24,11,'#ffb0a0');if(flash>T)text('BINGO!',90,34,26,T*8%2<1?'#ffcf5a':'#fff')},
+ step(dt){if(study>0){study-=dt;if(study<=0)end()}else if(tl>0){tl-=dt;if(tl<=0)end()}},down(){if(study>0){study=0;end()}},key(k){if(k===' '&&study>0){study=0;end()}},T:()=>({cur,study,skip(){tl=.01}})});
  hide(64,143);
- await ask('Kahvipöytä','Sukulaisbingo! Kun joku sanoo jotain, mikä sopii lappusi ruutuun, napauta ruutua heti. Varo: kaikki puheet eivät ole lapussa.',['Lappu esiin']);
- panel('','');$('btns').className='bingo';const bs=card.map((q,i)=>btn(q[0],b=>{if(on[i])return;if(cur&&cur.i===i){on[i]=true;b.classList.add('on');sfx('good');rau(1);const n=L.filter(l=>l.every(k=>on[k])).length;if(n>lines){lines=n;flash=T+1.5;jingle();rau(3)}}else{warn=T+1.6;rau(-3);b.classList.add('err');setTimeout(()=>b.classList.remove('err'),400)}},'','pointerdown'));
- for(const t of talk){let n;do n=Math.random()*4|0;while(n===sp);sp=t.s.startsWith('Khrr')||t.s.includes('Khrr')?1:n;cur=t;sfx('tap');await wait(sc.fast?.05:3.7);cur=null;await wait(sc.fast?.02:.45)}
+ await ask('Kahvipöytä','Sukulaisbingo! Kun joku sanoo jotain, mikä sopii lappusi ruutuun, napauta ruutua. Varo: osa puheista ei ole lapussa. Saat ensin hetken katsoa lappua.',['Lappu esiin']);
+ panel('','');$('btns').className='bingo';const bs=card.map((q,i)=>btn(q[0],b=>{if(on[i])return;if(study>0)return;if((cur&&cur.i===i)||(prev&&prev.i===i)){on[i]=true;if(cur&&cur.i===i)tl=Math.min(tl,.9);b.classList.add('on');sfx('good');rau(1);const n=L.filter(l=>l.every(k=>on[k])).length;if(n>lines){lines=n;flash=T+1.5;jingle();rau(3)}}else{warn=T+1.6;rau(-1);b.classList.add('err');setTimeout(()=>b.classList.remove('err'),400)}},'','pointerdown'));
+ study=15;await new Promise(q=>done=q);
+ const talk=[...talk0],redo=new Set();for(let k=0;k<talk.length;k++){const t=talk[k];if(t.i>=0&&on[t.i])continue;let n;do n=Math.random()*4|0;while(n===sp);sp=t.s.includes('Khrr')?1:n;cur=t;sfx('tap');tm=tl=t.i<0?4.5:7;await new Promise(q=>done=q);prev=cur;cur=null;await wait(.35);
+  if(t.i>=0&&!on[t.i]&&!redo.has(t.i)&&redo.size<4){redo.add(t.i);talk.push({i:t.i,s:card[t.i][1].find(x=>x!==t.s)})}}
  R.bingo=lines;const n=addStars(lines>=5?3:lines>=2?2:1);
  await ask('Pappa',lines?`Mitä, bingo? Minäkin haluan pelata! Olenko muuten kertonut siitä hauesta?`:'Mikä lappu sinulla siinä on? No, ei se mitään. Olenko kertonut siitä hauesta?')}
 
@@ -307,8 +312,8 @@ async function sulake(){
  dark=true;nolla=false;bgOn=true;rau(40);jingle();room();FAM.seta(90,180);await ask('Mummo','No mutta, tämähän on tunnelmallista. Niin kuin ennen. Jatketaan!')}
 
 // ---------- mikrofoni ----------
-const mic={st:null,an:null,buf:null,m:null,async on(){try{audio();this.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:true}});const s=ac.createMediaStreamSource(this.st);this.an=ac.createAnalyser();this.an.fftSize=2048;this.buf=new Float32Array(2048);s.connect(this.an);return true}catch(e){return false}},off(){this.st?.getTracks().forEach(t=>t.stop());this.st=this.an=null},
- pitch(){const b=this.buf,N=1024;this.an.getFloatTimeDomainData(b);let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];if(e/N<.00008)return null;const sr=ac.sampleRate,a=Math.floor(sr/900),z=Math.min(1000,Math.floor(sr/80)),c=[];let best=0;for(let l=a;l<=z;l++){let s=0,q=0;for(let i=0;i<N;i+=2){s+=b[i]*b[i+l];q+=b[i+l]*b[i+l]}c[l]=s/Math.sqrt(q*e/2+1e-9);if(c[l]>best)best=c[l]}if(best<.6)return null;for(let l=a+1;l<z;l++)if(c[l]>best*.92&&c[l]>=c[l-1]&&c[l]>=c[l+1])return 69+12*Math.log2(sr/l/440);return null}};
+const mic={st:null,an:null,buf:null,m:null,async on(){try{audio();this.st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});const s=ac.createMediaStreamSource(this.st);this.an=ac.createAnalyser();this.an.fftSize=2048;this.buf=new Float32Array(2048);s.connect(this.an);return true}catch(e){return false}},off(){this.st?.getTracks().forEach(t=>t.stop());this.st=this.an=null},
+ pitch(){const b=this.buf,N=1024;this.an.getFloatTimeDomainData(b);let e=0;for(let i=0;i<N;i++)e+=b[i]*b[i];this.lv=Math.max(Math.sqrt(e/N),(this.lv||0)*.9);if(e/N<.000012)return null;const sr=ac.sampleRate,a=Math.floor(sr/900),z=Math.min(1000,Math.floor(sr/80)),c=[];let best=0;for(let l=a;l<=z;l++){let s=0,q=0;for(let i=0;i<N;i+=2){s+=b[i]*b[i+l];q+=b[i+l]*b[i+l]}c[l]=s/Math.sqrt(q*e/2+1e-9);if(c[l]>best)best=c[l]}if(best<.55)return null;for(let l=a+1;l<z;l++)if(c[l]>best*.92&&c[l]>=c[l-1]&&c[l]>=c[l+1])return 69+12*Math.log2(sr/l/440);return null}};
 
 // ---------- 4 laulukierros ----------
 const N=(s,b)=>({b,n:s.trim().split(/\s+/).map(q=>{const[m,d,...t]=q.split(':');return{m:+m,d:+d,t:t.join(':').replace('_','')}})});
@@ -327,8 +332,11 @@ const NAAP=[
   hy:['Hei, tähänhän voi tanssia!','Nyt meni kylmät väreet. Tai pakkanen.','Parempi kuin radiossa!'],ok:['Onko tämä se uusi versio?','Ihan jees. Varpaita ei enää tunnu.','Tuon kohdan tunnistin!'],hu:['Onko palohälytin rikki?','Naapurin kissa vastasi.','Jäi varmaan ovi kiinni jonkun väliin?'],loppu:['Loistavaa! Tulkaa saunaan. Tai siis, ei. Kiitos!','Noh, tunnelma ratkaisee.','Minä maksan, jos menette Virtasille.']},
  {n:'Elsa-mummo ja Murre',c:'#b5762f',o:{hair:'#f0f0f4',bun:1,gl:1,c:'#c06a8a'},dog:1,alku:'Voi kun ihanaa! Murrekin tykkää musiikista. Se laulaa mukana.',
   hy:['Nyyh, niin kaunista!','Ihan kuin enkelit!','Murrekin hiljeni kuuntelemaan!'],ok:['Nyyh, niin kaunista!','Murre etsii toista ääntä.','Söpöä!'],hu:['Nyyh, niin kaunista! (Kuulolaite on rikki.)','Murre, hiljaa! Ai, se olittekin te.','Auuuu, sanoi Murre.'],loppu:['Tässä sukat jokaiselle. Kaksi paria!','Tässä sukat jokaiselle. Olitte ihania!','Tässä sukat jokaiselle. Murre suosittelee korvatulppia.']}];
+// Laulaja saa valita oman sävellajinsa: etsitään yleisin ero laulun ja nuottien välillä (mod 12)
+const circ=d=>{d=((d%12)+12)%12;return d>6?d-12:d};
+function savellaji(v,old){if(v.length<8)return old;const c=k=>v.reduce((n,q)=>n+(Math.abs(circ(q.d-k))<1),0);let bk=old,bn=c(old)*1.2;for(let k=0;k<12;k+=.5){const n=c(k);if(n>bn){bn=n;bk=k}}let m=0,n=0;for(const q of v){const e=circ(q.d-bk);if(Math.abs(e)<1){m+=e;n++}}return n?bk+m/n*.5:bk}
 async function laulu(){
- let cur=NAAP[0],song=null,t0=0,run=false,pit=67,snap=false,hit=0,all=0,wh=0,wa=0,cm='',ct=0,mood=0,res,rec=[],osc,vg,ni=0,fall=null,cracks=0,howl=0,voice=true,shake=0,parts=[];
+ let cur=NAAP[0],song=null,t0=0,run=false,pit=67,snap=false,hit=0,all=0,wh=0,wa=0,cm='',ct=0,mood=0,res,rec=[],key=0,votes=[],lastHit=-9,osc,vg,ni=0,fall=null,cracks=0,howl=0,voice=true,shake=0,parts=[];
  const LY=122,LH=74,PX=()=>song.b/60*27,HX=44;let lo=58,hi=76;const py=m=>LY+LH-6-(m-lo)/(hi-lo)*(LH-20);
  const setY=y=>{pit=clamp(lo+(LY+LH-6-y)/(LH-20)*(hi-lo),lo-1,hi+1)};
  go({gh:LY,draw(){g.save();if(shake>T)g.translate(Math.round(rnd(-1,1)),0);sky(110);fir(10,108,28);fir(172,106,30);B(0,96,W,30,'#eef4fd');
@@ -342,19 +350,25 @@ async function laulu(){
   B(0,LY,W,H-LY,'#1a2450');for(let m=lo;m<=hi;m+=2)B(0,py(m),W,1,'#2a3870');
   if(song){const t=(ac&&run?ac.currentTime:t0-3)-t0;let b=0;song.n.forEach(q=>{const x=HX+(b*60/song.b-t)*PX(),w=q.d*60/song.b*PX()-2;b+=q.d;if(x>W||x+w<0)return;const y=py(q.m),a=x<=HX&&x+w>HX;B(x,y-3,w,6,q.h>.5?'#5fc27a':a?'#ffcf5a':x+w<HX?'#8a4a55':'#8fa5dc');B(x,y-3,w,1,'#fff6');if(q.t)text(q.t,x+w/2,LY+LH+1,7,a?'#ffcf5a':'#dfe6ff')});
    B(HX,LY,1,LH-8,'#fff6');const y=py(pit);if(voice||!P.mic){disc(HX,y,5,snap?'#5fc27a':'#e0454f');B(HX-2,y-2,1,2,'#fff');B(HX+1,y-2,1,2,'#fff');B(HX-1,y+1,2,2,'#401018')}
+   if(mic.an&&run){B(4,LY+4,34,5,'#0008');B(4,LY+4,34*Math.min(1,(mic.lv||0)*9),5,voice?'#5fc27a':'#e0454f');text('MIKKI',21,LY+18,7,'#dfe6ff')}
    if(run&&t<0)text(Math.ceil(-t)+'',90,LY+44,26,'#ffcf5a')}
   for(const p of parts)B(p[0],p[1],2,2,p[4]);g.restore();if(ct>T)bubble(cm,95,76,140)},
  step(dt){parts=parts.filter(p=>(p[3]+=90*dt,p[0]+=p[2]*dt,p[1]+=p[3]*dt,p[1]<H));if(!run)return;if(keys.ArrowUp)pit=clamp(pit+dt*16,lo-1,hi+1);if(keys.ArrowDown)pit=clamp(pit-dt*16,lo-1,hi+1);
   const t=ac.currentTime-t0,s=60/song.b;let b=0,a=null,nx=null;for(const q of song.n){if(t>=b*s&&t<(b+q.d)*s-.03)a=q;if(!nx&&t<(b+q.d)*s)nx=q;b+=q.d}
-  if(mic.an){const p=mic.pitch();voice=p!=null;if(p!=null&&nx){const f=p+12*Math.round((nx.m-p)/12);pit+=(f-pit)*Math.min(1,dt*18)}}
-  while(ni<song.n.length){let q=0;for(let i=0;i<ni;i++)q+=song.n[i].d;if(q*s>t+.15)break;const m=song.n[ni++],w=t0+q*s;tone(m.m,Math.max(w,ac.currentTime),m.d*s*.8,.022,'triangle');if(m.d>=1)tone(m.m-24+(m.m%12===4||m.m%12===9?-4:0),Math.max(w,ac.currentTime),.2,.05,'triangle')}
-  snap=!!a&&voice&&Math.abs(pit-a.m)<(mic.an?1.5:1.15);
+  let mh=false;if(mic.an){const p=mic.pitch();voice=p!=null;if(p!=null){let q0=0,near=null,late=null;for(const q of song.n){const st=q0*s,en=(q0+q.d)*s;q0+=q.d;if(st<=t-.14&&en>t-.14)late=q;if(st<t+.06&&en>t-.36){q.near=T}}
+    if(late){votes.push({t,d:p-late.m});votes=votes.filter(v=>v.t>t-9);key=savellaji(votes,key)}
+    for(const q of song.n)if(q.near===T){const e=Math.abs(circ(p-key-q.m));if(e<1.25&&(!near||e<near.e))near={q,e}}
+    if(near){mh=true;lastHit=T;near.q.got=(near.q.got||0)+dt}
+    const ref=near?near.q:late||nx;if(ref){const f=ref.m+circ(p-key-ref.m);pit+=(f-pit)*Math.min(1,dt*22)}}}
+  while(ni<song.n.length){let q=0;for(let i=0;i<ni;i++)q+=song.n[i].d;if(q*s>t+.15)break;const m=song.n[ni++],w=t0+q*s;if(mic.an){tone(103,Math.max(w,ac.currentTime),.02,.02,'sine');continue}tone(m.m,Math.max(w,ac.currentTime),m.d*s*.8,.022,'triangle');if(m.d>=1)tone(m.m-24+(m.m%12===4||m.m%12===9?-4:0),Math.max(w,ac.currentTime),.2,.05,'triangle')}
+  snap=!!a&&(mic.an?T-lastHit<.22:Math.abs(pit-a.m)<1.15);
   rec.push([t,snap?a.m:pit,a&&voice?1:0,a&&!snap?1:0]);
   if(osc){osc.frequency.setTargetAtTime(hz((snap?a.m:pit)+Math.sin(T*34)*.18),ac.currentTime,.015);vg.gain.setTargetAtTime(a?.07:0,ac.currentTime,.02)}
-  if(a){all+=dt;wa+=dt;a.h=(a.h||0);if(snap){hit+=dt;wh+=dt;a.h+=dt/(a.d*s)/.9;if(Math.random()<.25)parts.push([HX,py(pit),rnd(-20,30),rnd(-40,-10),pick(['#ffcf5a','#5fc27a','#fff'])])}}
-  if(wa>2.6){const q=wh/wa;wh=wa=0;mood=q>.7?1:q>.4?0:-1;cm=pick(mood>0?cur.hy:mood<0?cur.hu:cur.ok);ct=T+2.4;if(mood<0){rau(-2);shake=T+.4;if(cur.dog){howl=T+1.2;sfx('howl')}else if(cur===NAAP[1]&&!fall){fall=T;sfx('thud')}else if(cracks<4){cracks++;sfx('crack')}}else if(mood>0)rau(1)}
+  if(mic.an)for(const q of song.n)q.h=Math.min(1,(q.got||0)/(q.d*s*.45));
+  if(a){all+=dt;wa+=dt;a.h=(a.h||0);if(snap){hit+=dt;wh+=dt;if(!mic.an)a.h+=dt/(a.d*s)/.9;if(Math.random()<.25)parts.push([HX,py(pit),rnd(-20,30),rnd(-40,-10),pick(['#ffcf5a','#5fc27a','#fff'])])}}
+  if(wa>2.6){const q=wh/wa;wh=wa=0;mood=q>.7?1:q>.4?0:-1;cm=pick(mood>0?cur.hy:mood<0?cur.hu:cur.ok);ct=T+2.4;if(mood<0){rau(-2);shake=T+.4;if(cur.dog){howl=T+1.2;if(!mic.an)sfx('howl')}else if(cur===NAAP[1]&&!fall){fall=T;sfx('thud')}else if(cracks<4){cracks++;sfx('crack')}}else if(mood>0)rau(1)}
   if(t>b*s+.4){run=false;res()}},
- down:(x,y)=>{if(!mic.an)setY(y)},move:(x,y)=>{if(!mic.an&&run)setY(y)},T:()=>{if(!run||!song)return;const t=ac.currentTime-t0;let b=0;for(const q of song.n){b+=q.d;if(t<b*60/song.b)return pit=q.m}},quit(){try{osc?.stop()}catch(e){}osc=null}});
+ down:(x,y)=>{if(!mic.an)setY(y)},move:(x,y)=>{if(!mic.an&&run)setY(y)},info:()=>run&&song&&ac?{t:ac.currentTime-t0,song,key}:null,T:()=>{if(!run||!song)return;const t=ac.currentTime-t0;let b=0;for(const q of song.n){b+=q.d;if(t<b*60/song.b)return pit=q.m}},quit(){try{osc?.stop()}catch(e){}osc=null}});
  hide(140,106);bgOn=false;
  if(P.mic&&!(await mic.on()))P.mic=false;
  const uusinta=()=>{if(!ac)return;let b=0,bs=-1;for(let i=0;i<rec.length;i+=8){let m=0;for(let j=i;j<rec.length&&rec[j][0]<rec[i][0]+4.5;j++)m+=rec[j][3];if(m>bs&&rec[i][0]>=0){bs=m;b=i}}
@@ -362,12 +376,14 @@ async function laulu(){
  let tot=0,left=[...SONGS];R.laulut=[];const ovet=[...NAAP];
  for(const nb of ovet){cur=nb;if(nb.nuutti)left=[NSONG];song=null;mood=0;ct=0;fall=null;cracks=0;
   const k=left.length>1?await ask(nb.n,nb.alku+' Mitä lauletaan?',left.map(s=>s.nimi)):(await ask(nb.n,nb.alku,[left[0].nimi]),0);
-  song=left.splice(k,1)[0];song.n.forEach(q=>q.h=0);const ms=song.n.map(q=>q.m);lo=Math.min(...ms)-3;hi=Math.max(...ms)+3;pit=song.n[0].m-3;
+  song=left.splice(k,1)[0];song.n.forEach(q=>q.h=q.got=0);votes=[];key=0;lastHit=-9;const ms=song.n.map(q=>q.m);lo=Math.min(...ms)-3;hi=Math.max(...ms)+3;pit=song.n[0].m-3;
   audio();if(!ac){tot+=2;continue}rec=[];hit=all=wh=wa=0;ni=0;
-  panel(nb.n,P.mic?'Laula mikrofoniin! Pidä pää nuottien päällä. Mikki on päällä tämän kierroksen ajan.':'Liu\'uta sormea tai hiirtä ylös ja alas nuottialueella (tai nuolet ↑ ↓) ja pidä laulava pää nuottien päällä.');
+  if(mic.an){let mg=null;const stop=()=>{try{mg?.disconnect()}catch(e){}mg=null};for(;;){const v=await ask(nb.n,'Laula ääneen ihan omalta korkeudeltasi, peli mukautuu. Pidä puhelin lähellä. Haluatko kuulla melodian ensin?',['Kuuntele melodia','Lauletaan']);stop();if(v)break;
+    mg=ac.createGain();mg.connect(master);let w=ac.currentTime+.1;for(const m of song.n){const o=ac.createOscillator(),e=ac.createGain(),d=m.d*60/song.b;o.type='triangle';o.frequency.value=hz(m.m);e.gain.setValueAtTime(.14,w);e.gain.setTargetAtTime(0,w+d*.75,.03);o.connect(e).connect(mg);o.start(w);o.stop(w+d+.15);w+=d}}}
+  panel(nb.n,P.mic?'Laula nyt! Mikki on päällä vain laulukierroksen ajan. Jos palkki MIKKI ei liiku, mikrofoni ei kuule sinua.':'Liu\'uta sormea tai hiirtä ylös ja alas nuottialueella (tai nuolet ↑ ↓) ja pidä laulava pää nuottien päällä.');
   if(!P.mic){osc=ac.createOscillator();osc.type='triangle';vg=ac.createGain();vg.gain.value=0;osc.connect(vg).connect(master);osc.start()}
-  await Promise.race([ac.resume(),wait(1)]);t0=ac.currentTime+3;run=true;await new Promise(r=>res=r);if(osc){osc.stop();osc=null}
-  const q=hit/all,s=q>.72?3:q>.45?2:1;tot+=s;R.laulut.push([nb.n,Math.round(q*100)]);ct=0;mood=s-2;sfx(s>1?'nam':'thud');
+  await Promise.race([ac.resume(),wait(1)]);t0=ac.currentTime+3;if(mic.an)for(const k of[0,1])tone(song.n[0].m,t0-3+k,.5,.12,'triangle');run=true;await new Promise(r=>res=r);if(osc){osc.stop();osc=null}
+  const q=mic.an?song.n.reduce((n,k)=>n+k.d*k.h,0)/song.n.reduce((n,k)=>n+k.d,0):hit/all,s=q>.72?3:q>.45?2:1;tot+=s;R.laulut.push([nb.n,Math.round(q*100)]);ct=0;mood=s-2;sfx(s>1?'nam':'thud');
   let u=`${nb.loppu[3-s]} (Sävelessä ${Math.round(q*100)} %)`;while(await ask(nb.n,u,['Kuuntele uusinta','Jatketaan'])===0){uusinta();u=nb.nuutti?'Kaiverrin sen tuoheen. Näin se meni.':'Otin tämän puhelimella talteen. Laitan sukuryhmään.'}
   if(nb===NAAP[2]&&ovet.length<4){if(nT()>=3){ovet.push(NUUTTI);R.nuutti=1;await ask('Pikkusisko','Tontut viittoilevat metsään päin. Siellä on vielä yksi ovi!')}else await ask('Pikkusisko','Metsässä oli vielä yksi mökki, mutta ovi ei auennut. Pitäisi löytää enemmän piilotonttuja.')}}
  mic.off();bgOn=true;R.laulu=Math.round(R.laulut.reduce((a,b)=>a+b[1],0)/Math.max(1,R.laulut.length));addStars(Math.min(3,Math.round(tot/ovet.length)))}
