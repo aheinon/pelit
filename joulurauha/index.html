@@ -313,6 +313,7 @@ const mic={st:null,an:null,buf:null,m:null,async on(){try{audio();this.st=await 
 // ---------- 4 laulukierros ----------
 const N=(s,b)=>({b,n:s.trim().split(/\s+/).map(q=>{const[m,d,...t]=q.split(':');return{m:+m,d:+d,t:t.join(':').replace('_','')}})});
 const SONGS=[
+ {nimi:'Joulupuu on rakennettu',...N('63:1:Jou 63:1:lu 62:1:puu 60:1:on 67:1:ra 67:1:ken 65:1:net 63:1:tu 72:1:jou 72:1:lu 70:1:on 68:.5:jo 67:.5:_ 65:1:o 65:1:vel 67:2:la 72:1:Na 72:1:mu 70:1:si 68:1:a 67:1:ri 67:1:pus 68:1:tet 65:1:tu 63:1:om 63:1:pi 62:1:kuu 62:1:sen 60:1:ok 60:1:sil 60:2:la',126)},
  {nimi:'Kulkuset',...N('64:1:Ki 64:1:lin 64:2:kal! 64:1:Ki 64:1:lin 64:2:kal! 64:1:Ki 67:1:li 60:1.5:ka 62:.5:li 64:4:kal! 65:1:Re 65:1:ki 65:1.5:kul 65:.5:kee 65:1:ja 64:1:mum 64:1:mo 64:.5:kyy 64:.5:dis 67:1:sä 67:1:lau 65:1:laa 62:1:mu 60:4:kaan!',150)},
  {nimi:'Jouluyö, juhlayö',...N('67:1.5:Jou 69:.5:_ 67:1:lu 64:3:yö 67:1.5:juh 69:.5:_ 67:1:la 64:3:yö 74:2:Päät 74:1:ty 71:3:nyt 72:2:kaik\' 72:1:on 67:3:työ 69:2:laa 69:1:la 72:1.5:laa 71:.5:_ 69:1:la 67:1.5:laa 69:.5:_ 67:1:la 64:3:laa',125)},
  {nimi:'Oi kuusipuu',...N('60:.5:Oi 65:.75:kuu 65:.25:si 65:1.5:puu 67:.5:oi 69:.75:kuu 69:.25:si 69:1.5:puu 69:.5:neu 67:.5:la 69:.5:set 70:1:on 64:1:mat 67:1:tol 65:1.5:la 72:.5:Ne 72:.5:löy 69:.5:tyy 74:1.5:vie 72:.5:lä 72:.5:ke 70:.5:säl 70:1.5:lä 70:.5:ja 70:.5:pis 67:.5:te 72:1.5:lee 70:.5:mun 70:.5:var 69:.5:pai 69:1.5:ta',84)}];
