@@ -30,6 +30,7 @@ canvas{display:block;touch-action:none;image-rendering:pixelated}
 #btns:empty{display:none}
 button{font:600 16px/1.1 inherit;font-family:inherit}
 #btns button,.go{font:600 16px/1.1 "Pixelify Sans",monospace;min-height:44px;border:0;background:var(--red);color:#fff;box-shadow:inset 0 -4px #0003;cursor:pointer;padding:4px 8px;touch-action:manipulation}
+#btns button:disabled{opacity:.35;cursor:default}
 #btns button:active{box-shadow:inset 0 4px #0003}
 button:focus-visible,input:focus-visible{outline:3px solid #2b6cd4;outline-offset:1px}
 #btns.bingo{grid-template-columns:repeat(3,minmax(0,1fr));flex:1;gap:5px}
@@ -92,8 +93,12 @@ function addStars(n){ss[cur]=Math.max(ss[cur]||0,n);$('stars').textContent=sum()
 
 // ---------- paneeli ----------
 function panel(who,text){$('who').textContent=who||'';$('txt').textContent=text||'';$('btns').className='';$('btns').replaceChildren()}
-function btn(label,fn,cls,ev='click'){const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.addEventListener(ev,e=>{e.preventDefault();fn(b)});$('btns').append(b);return b}
-function ask(who,text,opts=['Jatka']){panel(who,text);return new Promise(r=>opts.forEach((o,i)=>btn(o,()=>{sfx('tap');panel(who,'');r(i)})))}
+// Pelinappien jälkeen (rämpytys) seuraavat napit lukitaan, kunnes sormi on hetken levossa
+let mash=false,lastTap=0;addEventListener('pointerdown',()=>lastTap=performance.now(),true);
+function lukitse(){const bs=[...$('btns').querySelectorAll('button')],t0=performance.now(),min=mash?900:150,rest=mash?450:0;mash=false;bs.forEach(b=>b.disabled=true);
+ const iv=setInterval(()=>{const n=performance.now();if(!bs[0]?.isConnected)return clearInterval(iv);if(n-t0>=min&&n-lastTap>=rest){bs.forEach(b=>b.disabled=false);clearInterval(iv)}},40)}
+function btn(label,fn,cls,ev='click'){if(ev==='pointerdown')mash=true;const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;b.addEventListener(ev,e=>{e.preventDefault();fn(b)});$('btns').append(b);return b}
+function ask(who,text,opts=['Jatka']){panel(who,text);return new Promise(r=>{opts.forEach((o,i)=>btn(o,()=>{sfx('tap');panel(who,'');r(i)}));lukitse()})}
 
 // ---------- äänet ----------
 let ac,master,muted=false,bgT=0,bgI=0,bgOn=true;
